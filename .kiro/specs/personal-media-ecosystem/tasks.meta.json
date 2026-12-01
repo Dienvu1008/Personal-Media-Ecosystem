@@ -1,0 +1,1895 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Create the `docs/` directory tree and the document header template": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014528177
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014544434
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014578996
+      }
+    ],
+    "1.2 Create the documentation index and domain glossary seed": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014528461
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014583828
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014655216
+      }
+    ],
+    "1.3 Create the amendment log, assumptions log and unverified-claims index skeletons": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014528704
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014584548
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014655400
+      }
+    ],
+    "1.4 Record the requirements defects DD-01 to DD-05 as a Reviewer decision request": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014528943
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014585138
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014656201
+      }
+    ],
+    "2. Write the product vision": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014529171
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014585541
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014655037
+      }
+    ],
+    "3.1 Define research conventions and the source register": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014529379
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014659735
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014727735
+      }
+    ],
+    "3.2 Write research documents for Google Photos, Apple Photos, Immich, PhotoPrism, LibrePhotos, digiKam and Nextcloud Photos": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014529599
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014733624
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796015507757
+      }
+    ],
+    "3.3 Write research documents for Syncthing, TrueNAS, OpenMediaVault, Unraid, ZFS, Btrfs, Ceph and MinIO": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014529824
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014733849
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796015508532
+      }
+    ],
+    "3.4 Write the backup and snapshot systems research": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014530017
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014734122
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796015509084
+      }
+    ],
+    "3.5 Write the storage-protection comparison": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014530221
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014734653
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796015509882
+      }
+    ],
+    "3.6 Write the cloud storage research document": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014530386
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014735167
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796015510355
+      }
+    ],
+    "3.7 Write the platform capability matrix": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014530556
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796015510899
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796016256543
+      }
+    ],
+    "3.8 Write the technology Evaluation_Tables": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014530730
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796015511447
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796016257019
+      }
+    ],
+    "4. Checkpoint - Ensure foundation and research are complete": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014530899
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796016260691
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796016415692
+      }
+    ],
+    "5.1 Write the system context and 14-layer logical architecture": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014531047
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796016420843
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796016527993
+      }
+    ],
+    "5.3 Write the modular monolith evaluation and module catalog": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014531204
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796016421004
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796016528832
+      }
+    ],
+    "5.4 Write the domain model and bounded context map": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014531343
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796016421177
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796016529363
+      }
+    ],
+    "5.6 Write provenance, pairing rules and state machines": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014531498
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796016616030
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796016744854
+      }
+    ],
+    "5.7 Write the operating modes and role assignment document": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014531633
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796016421982
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796016530152
+      }
+    ],
+    "5.8 Write the subsystem separation document and boundary-contract table": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014531772
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796016422472
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796016531143
+      }
+    ],
+    "5.9 Write the engineering rules document": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014531913
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796016531417
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796016601899
+      }
+    ],
+    "6.1 Write the Governance_Kernel and Commit_Gate document": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014532054
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796016752003
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796016854703
+      }
+    ],
+    "6.2 Write the Invariant catalog and candidate evaluation": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014532197
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796016858763
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796017051157
+      }
+    ],
+    "6.3 Define the `invariants.yaml` schema and file": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014532355
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796017058026
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796017229132
+      }
+    ],
+    "6.5 Write the Fitness_Functions document": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014532479
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796017232828
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796017311596
+      }
+    ],
+    "6.6 Write the threat model": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014532613
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796016859520
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796017051006
+      }
+    ],
+    "7.1 Write the media discovery and management document": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014532767
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796017316970
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796017497045
+      }
+    ],
+    "7.2 Write the device synchronization and controlled ingestion document": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014532914
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796017317120
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796017497873
+      }
+    ],
+    "7.4 Write the deletion lifecycle and purge document": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014533063
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796017502842
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796017745297
+      }
+    ],
+    "7.6 Write the offline operation, versioning and migration document": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014533197
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796017317464
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796017498619
+      }
+    ],
+    "8.1 Write the storage architecture document": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014533352
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796017503279
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796017745063
+      }
+    ],
+    "8.2 Write the replication, integrity and storage health document": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014533522
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796017752491
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796018024957
+      }
+    ],
+    "8.3 Write the authority, failover and split-brain document": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014533676
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796017753167
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796018025578
+      }
+    ],
+    "8.7 Write the catalog replication and orphan handling document": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014533853
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796018030335
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796018257507
+      }
+    ],
+    "8.9 Write the node and Device lifecycle document": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014533982
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796018030734
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796018256615
+      }
+    ],
+    "9. Checkpoint - Ensure architecture, governance, sync and storage documents are consistent": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014534116
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796018262154
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796018694919
+      }
+    ],
+    "10.1 Write the backup architecture document": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014534265
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796018698686
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796019038481
+      }
+    ],
+    "10.3 Write the validation policy, sampling plan and restore-drill policy": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014534386
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796019042796
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796019275309
+      }
+    ],
+    "10.4 Write the restore, Interim_Backup and 3-2-1-1-0 policy document": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014534518
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796019281831
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796019563537
+      }
+    ],
+    "10.6 Write the 13 disaster recovery runbooks": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014534664
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796019568534
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796020082326
+      }
+    ],
+    "11.1 Write the node trust and data protection document": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014534824
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796018699223
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796019037575
+      }
+    ],
+    "11.2 Write the Privacy_Class and Vault document": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014534995
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796019043789
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796019277062
+      }
+    ],
+    "11.4 Write the key management document": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014535154
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796019044331
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796019278050
+      }
+    ],
+    "11.5 Write the Device identity, pairing and revocation document": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014535280
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796019044799
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796019276385
+      }
+    ],
+    "11.6 Write the AI architecture document": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014535415
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796019282478
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796019562731
+      }
+    ],
+    "12. Checkpoint - Ensure backup, security and AI documents are consistent": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014535549
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796020087109
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796020690759
+      }
+    ],
+    "13.1 Create the Capacity_Model artifact and document": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014535703
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796020694454
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796021379890
+      }
+    ],
+    "13.3 Write the sensitivity analysis, benchmark plan and performance SLOs": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014535854
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796021384319
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796021712410
+      }
+    ],
+    "13.4 Write the deployment topologies document": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014535997
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796021384852
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796021713447
+      }
+    ],
+    "13.5 Write the RPO and RTO matrix": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014536164
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796021717934
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796022305069
+      }
+    ],
+    "13.6 Write the recovery test plan": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014536296
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796021718665
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796022305700
+      }
+    ],
+    "13.7 Write the Scenario_Catalog": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014536424
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796021719325
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796022304878
+      }
+    ],
+    "13.8 Write the risk register and finalize the assumptions log and unverified-claims index": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014536568
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796022310675
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796022829644
+      }
+    ],
+    "14.1 Create the ADR template and the ADR topic index": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014536730
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796022834850
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796022908937
+      }
+    ],
+    "14.2 Write ADR-001 to ADR-006": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014536892
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796022913810
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796023218798
+      }
+    ],
+    "14.3 Write ADR-007 to ADR-012": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014537076
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796022914569
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796023219194
+      }
+    ],
+    "14.4 Write ADR-013 to ADR-018": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014537219
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796022915414
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796023220413
+      }
+    ],
+    "14.5 Write ADR-019 to ADR-025": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014537368
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796022916091
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796023221957
+      }
+    ],
+    "15.1 Write the Roadmap_Phase 00 to 08 document": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014537508
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796023232495
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796023505246
+      }
+    ],
+    "15.2 Write the MVP evaluation": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014537622
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796023510186
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796023637838
+      }
+    ],
+    "16. Checkpoint - Ensure validation, ADR and roadmap documents are consistent": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014537757
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796023642301
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796024217499
+      }
+    ],
+    "17.1 Write the Traceability_Matrix": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014537878
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796024222128
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796024677783
+      }
+    ],
+    "17.3 Write the acceptance groups A to K": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014538002
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796024682332
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796025066922
+      }
+    ],
+    "17.4 Apply the Reviewer decisions on DD-01 to DD-05": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014538119
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796025109625
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796025213209
+      }
+    ],
+    "17.5 Run the consistency review": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014538255
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796025218101
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796025646408
+      }
+    ],
+    "17.6 Produce the final report": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014538388
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796025652955
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796026224620
+      }
+    ],
+    "18. Final checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014538548
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796026229755
+      },
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796026357181
+      }
+    ],
+    "1. Set up the Docs_Repository foundation": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796014656404
+      }
+    ],
+    "3. Produce the research documents": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796016257202
+      }
+    ],
+    "5. Write the architecture documents": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796016745035
+      }
+    ],
+    "6. Write the governance documents": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796017311730
+      }
+    ],
+    "7. Write the media and synchronization documents": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796017745506
+      }
+    ],
+    "8. Write the distributed storage documents": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796018257760
+      }
+    ],
+    "11. Write the security, privacy and AI documents": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796019562975
+      }
+    ],
+    "10. Write the backup and disaster recovery documents": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796020082526
+      }
+    ],
+    "13. Build the validation and quantitative artifacts": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796022829865
+      }
+    ],
+    "14. Write the Architecture Decision Records": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796023222326
+      }
+    ],
+    "15. Write the roadmap": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796023638099
+      }
+    ],
+    "17. Traceability, acceptance and final reporting": [
+      {
+        "executionId": "ded8890f-ef52-4b3d-9ee5-74c36a9df6f4",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796026224842
+      }
+    ],
+    "19.1 Record amendments AM-14 and AM-15, synchronize Appendix F and Appendix C, and update MVP_A text (RD-01, K-13, D-01a, D-07a)": [
+      {
+        "executionId": "444c38b2-87ef-4145-b375-4947afefa0b5",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796027622600
+      },
+      {
+        "executionId": "444c38b2-87ef-4145-b375-4947afefa0b5",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796027634550
+      },
+      {
+        "executionId": "444c38b2-87ef-4145-b375-4947afefa0b5",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796028142485
+      }
+    ],
+    "19.2 Add Commit_Gates CG-08 and CG-09 (RD-03, D-03a)": [
+      {
+        "executionId": "444c38b2-87ef-4145-b375-4947afefa0b5",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796027622836
+      },
+      {
+        "executionId": "444c38b2-87ef-4145-b375-4947afefa0b5",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796027635353
+      },
+      {
+        "executionId": "444c38b2-87ef-4145-b375-4947afefa0b5",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796028143411
+      }
+    ],
+    "19.3 Research and write Proposed ADR-026 for the cryptographic library (RD-02, D-02a)": [
+      {
+        "executionId": "444c38b2-87ef-4145-b375-4947afefa0b5",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796027623053
+      },
+      {
+        "executionId": "444c38b2-87ef-4145-b375-4947afefa0b5",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796028580397
+      },
+      {
+        "executionId": "444c38b2-87ef-4145-b375-4947afefa0b5",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796029699504
+      }
+    ],
+    "19.4 Declare the date convention and complete requirements-review (RD-04, D-04a, D-08a)": [
+      {
+        "executionId": "444c38b2-87ef-4145-b375-4947afefa0b5",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796027623278
+      },
+      {
+        "executionId": "444c38b2-87ef-4145-b375-4947afefa0b5",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796029701508
+      },
+      {
+        "executionId": "444c38b2-87ef-4145-b375-4947afefa0b5",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796029929365
+      }
+    ],
+    "19.5 Synchronize RD-06, acceptance check D-04 and the process-criteria rows (RD-06, RD-07, D-06a)": [
+      {
+        "executionId": "444c38b2-87ef-4145-b375-4947afefa0b5",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796027623517
+      },
+      {
+        "executionId": "444c38b2-87ef-4145-b375-4947afefa0b5",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796028581082
+      },
+      {
+        "executionId": "444c38b2-87ef-4145-b375-4947afefa0b5",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796029700578
+      }
+    ],
+    "19.6 Prepare the RD-05 verification-deadline decision proposal (RD-05, D-05a)": [
+      {
+        "executionId": "444c38b2-87ef-4145-b375-4947afefa0b5",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796027623731
+      },
+      {
+        "executionId": "444c38b2-87ef-4145-b375-4947afefa0b5",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796027635825
+      },
+      {
+        "executionId": "444c38b2-87ef-4145-b375-4947afefa0b5",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796028573262
+      }
+    ],
+    "19. Reviewer remediation and Blueprint readiness (authorized by the Reviewer on 2026-11-30; plan in `docs/10-validation/reviewer-remediation-plan.md`)": [
+      {
+        "executionId": "444c38b2-87ef-4145-b375-4947afefa0b5",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796029929755
+      }
+    ],
+    "20.1 Compare guard structures G1 and G2 for the RD-05 transitions": [
+      {
+        "executionId": "a7d5ef10-aa72-4857-acb7-b7be70a10293",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796030152997
+      },
+      {
+        "executionId": "a7d5ef10-aa72-4857-acb7-b7be70a10293",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796030163865
+      },
+      {
+        "executionId": "a7d5ef10-aa72-4857-acb7-b7be70a10293",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796030633510
+      }
+    ],
+    "20.2 Evaluate the verification-deadline parameters k, D_min and D_cap": [
+      {
+        "executionId": "a7d5ef10-aa72-4857-acb7-b7be70a10293",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796030153374
+      },
+      {
+        "executionId": "a7d5ef10-aa72-4857-acb7-b7be70a10293",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796030164263
+      },
+      {
+        "executionId": "a7d5ef10-aa72-4857-acb7-b7be70a10293",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796030633823
+      }
+    ],
+    "20.3 Write the formal run-liveness proposal (O-1)": [
+      {
+        "executionId": "a7d5ef10-aa72-4857-acb7-b7be70a10293",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796030153724
+      },
+      {
+        "executionId": "a7d5ef10-aa72-4857-acb7-b7be70a10293",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796030165318
+      },
+      {
+        "executionId": "a7d5ef10-aa72-4857-acb7-b7be70a10293",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796030634128
+      }
+    ],
+    "20.4 Assess the Critical RPO capacity gap (O-2)": [
+      {
+        "executionId": "a7d5ef10-aa72-4857-acb7-b7be70a10293",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796030154106
+      },
+      {
+        "executionId": "a7d5ef10-aa72-4857-acb7-b7be70a10293",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796030165611
+      },
+      {
+        "executionId": "a7d5ef10-aa72-4857-acb7-b7be70a10293",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796030634572
+      }
+    ],
+    "20.5 Write the risk disposition report for the 26 High-exposure risks": [
+      {
+        "executionId": "a7d5ef10-aa72-4857-acb7-b7be70a10293",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796030154464
+      },
+      {
+        "executionId": "a7d5ef10-aa72-4857-acb7-b7be70a10293",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796030165919
+      },
+      {
+        "executionId": "a7d5ef10-aa72-4857-acb7-b7be70a10293",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796030636055
+      }
+    ],
+    "20.6 Inspect acceptance groups A and B against their pass conditions": [
+      {
+        "executionId": "a7d5ef10-aa72-4857-acb7-b7be70a10293",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796030154797
+      },
+      {
+        "executionId": "a7d5ef10-aa72-4857-acb7-b7be70a10293",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796030641182
+      },
+      {
+        "executionId": "a7d5ef10-aa72-4857-acb7-b7be70a10293",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796033706987
+      }
+    ],
+    "20.7 Inspect acceptance groups C and D": [
+      {
+        "executionId": "a7d5ef10-aa72-4857-acb7-b7be70a10293",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796030155191
+      },
+      {
+        "executionId": "a7d5ef10-aa72-4857-acb7-b7be70a10293",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796030641708
+      },
+      {
+        "executionId": "a7d5ef10-aa72-4857-acb7-b7be70a10293",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796033707574
+      }
+    ],
+    "20.8 Inspect acceptance groups E and F": [
+      {
+        "executionId": "a7d5ef10-aa72-4857-acb7-b7be70a10293",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796030155585
+      },
+      {
+        "executionId": "a7d5ef10-aa72-4857-acb7-b7be70a10293",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796030643240
+      },
+      {
+        "executionId": "a7d5ef10-aa72-4857-acb7-b7be70a10293",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796033708031
+      }
+    ],
+    "20.9 Inspect acceptance groups G and H": [
+      {
+        "executionId": "a7d5ef10-aa72-4857-acb7-b7be70a10293",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796030155916
+      },
+      {
+        "executionId": "a7d5ef10-aa72-4857-acb7-b7be70a10293",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796030643493
+      },
+      {
+        "executionId": "a7d5ef10-aa72-4857-acb7-b7be70a10293",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796033708536
+      }
+    ],
+    "20.10 Inspect acceptance groups I, J and K": [
+      {
+        "executionId": "a7d5ef10-aa72-4857-acb7-b7be70a10293",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796030156236
+      },
+      {
+        "executionId": "a7d5ef10-aa72-4857-acb7-b7be70a10293",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796030643800
+      },
+      {
+        "executionId": "a7d5ef10-aa72-4857-acb7-b7be70a10293",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796033708984
+      }
+    ],
+    "20.11 Run the mechanical validations": [
+      {
+        "executionId": "a7d5ef10-aa72-4857-acb7-b7be70a10293",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796030156634
+      },
+      {
+        "executionId": "a7d5ef10-aa72-4857-acb7-b7be70a10293",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796033715786
+      },
+      {
+        "executionId": "a7d5ef10-aa72-4857-acb7-b7be70a10293",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796034854520
+      }
+    ],
+    "20.12 Synchronize the reports and the decision register": [
+      {
+        "executionId": "a7d5ef10-aa72-4857-acb7-b7be70a10293",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796030157025
+      },
+      {
+        "executionId": "a7d5ef10-aa72-4857-acb7-b7be70a10293",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796034854953
+      },
+      {
+        "executionId": "a7d5ef10-aa72-4857-acb7-b7be70a10293",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796036569562
+      }
+    ],
+    "20. Reviewer remediation, part 2: RD-05 decision support, acceptance inspection, risk disposition and validation (authorized by the Reviewer on 2026-11-30)": [
+      {
+        "executionId": "a7d5ef10-aa72-4857-acb7-b7be70a10293",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796036569964
+      }
+    ],
+    "21.1 Clarify the G1 guard for incomplete re-read evidence (Q-1)": [
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796037003454
+      },
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796037010469
+      },
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796038405635
+      }
+    ],
+    "21.2 Revise the verification-deadline parameter evaluation": [
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796037003839
+      },
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796037010815
+      },
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796038407016
+      }
+    ],
+    "21.3 Revise the run-liveness proposal (LF-3, LF-5)": [
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796037004228
+      },
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796037011134
+      },
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796038407429
+      }
+    ],
+    "21.4 Evaluate the five Critical RPO alternatives (O-2)": [
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796037004634
+      },
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796037011440
+      },
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796038407818
+      }
+    ],
+    "21.5 Prepare the complete risk disposition proposal for the 26 High risks": [
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796037005037
+      },
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796037011744
+      },
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796038408187
+      }
+    ],
+    "21.6 Fix the failover findings F-01 and F-02": [
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796037005451
+      },
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796038414997
+      },
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796040324293
+      }
+    ],
+    "21.7 Fix file identity and Read_Model consistency (C-02, C-06)": [
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796037005855
+      },
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796038415768
+      },
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796040324751
+      }
+    ],
+    "21.8 Reconcile RPO and RTO definitions and values (I-07, I-08)": [
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796037006214
+      },
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796038416576
+      },
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796040325213
+      }
+    ],
+    "21.9 Fix D-06 and E-03": [
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796037006597
+      },
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796038417038
+      },
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796040325669
+      }
+    ],
+    "21.10 Repair A-09, B-04, B-06, B-12 and G-07 evidence": [
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796037006984
+      },
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796040326136
+      },
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796041593988
+      }
+    ],
+    "21.11 Remove retired INV-031 and INV-032 from current normative use (K-05)": [
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796037007328
+      },
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796041594630
+      },
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796041785535
+      }
+    ],
+    "21.12 Reconcile Appendix F, the ADR range, glossary and the assumption count": [
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796037007638
+      },
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796041785920
+      },
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796042604524
+      }
+    ],
+    "21.13 Clean up index, statuses, template links and propose the file cleanup scope": [
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796037007957
+      },
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796041786253
+      },
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796042605123
+      }
+    ],
+    "21.14 Re-assess acceptance groups A and B": [
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796037008241
+      },
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796042731508
+      },
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796044515661
+      }
+    ],
+    "21.15 Re-assess acceptance groups C and D": [
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796037008548
+      },
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796042731968
+      },
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796044516139
+      }
+    ],
+    "21.16 Re-assess acceptance groups E and F": [
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796037008836
+      },
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796042732451
+      },
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796044516614
+      }
+    ],
+    "21.17 Re-assess acceptance groups G and H": [
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796037009155
+      },
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796042732916
+      },
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796044517136
+      }
+    ],
+    "21.18 Re-assess acceptance groups I, J and K": [
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796037009482
+      },
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796042733371
+      },
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796044517600
+      }
+    ],
+    "21.19 Re-run the mechanical validations": [
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796037009788
+      },
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796044518067
+      },
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796045981884
+      }
+    ],
+    "21.20 Synchronize the reports, change register and decision register": [
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796037010106
+      },
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796045982450
+      },
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796090522184
+      }
+    ],
+    "21. Reviewer remediation, part 3: RD-05 revisions, acceptance-failure fixes, risk disposition proposal, cleanup and re-assessment (authorized by the Reviewer on 2026-11-30)": [
+      {
+        "executionId": "f369f64e-f76e-4260-8d20-b07f6a0b133a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796090522688
+      }
+    ]
+  }
+}

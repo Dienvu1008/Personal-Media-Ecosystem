@@ -1,0 +1,651 @@
+# Invariants_Spec: machine-readable form of the Invariant catalog.
+#
+# Title:               Invariants_Spec (invariants.yaml)
+# Status:              Draft
+# Version:             0.1.0
+# Last updated:        2025-01-01
+# Linked requirements: R16 (16.3, 16.5)
+#
+# Schema, allowed values and validation procedure: ./invariants-schema.md
+# Narrative source of each entry:                  ./invariant-catalog.md
+#
+# Rules:
+#   - Statements of INV-001 to INV-028 are verbatim from Appendix C and are not changed (R25.5).
+#   - Identifiers are never reused (R25.6). INV-031 and INV-032 are Retired entries.
+#   - fitness_function holds the FF identifier defined in ./fitness-functions.md for every non-Retired entry.
+
+schema_version: "1.0.0"
+
+invariants:
+  # ---------------------------------------------------------------- Media
+  - id: INV-001
+    name: Indexing never modifies originals
+    statement: Indexing must never modify original media.
+    interpretation_note: null
+    rationale: An Original is the only proof of what was captured. Indexing, thumbnail generation and metadata extraction run often and on every platform, so any write path there would silently damage the library.
+    domain: Media
+    severity: Critical
+    owner_module: catalog-core
+    enforcement_point: CG-01 condition 3 (Original stored immutable). Indexers, thumbnailers and extractors receive read-only handles. Derived content is written to separate Stored_Objects.
+    validation_method: "Review: no indexing code path holds a write handle on an Original. Later: checksum of each Original before and after an indexing run."
+    negative_test: Run indexing, thumbnail generation and metadata extraction on an Original. Its bytes must be identical afterwards. An attempt to open an Original for write from an indexer is refused.
+    recovery_behavior: If an Original's checksum no longer matches, mark the Replica CORRUPTED, quarantine it and repair from a verified source. Raise an alert.
+    status: Active
+    related_requirements: [R9.3, R13.4]
+    related_adrs: [ADR-008]
+    related_properties: []
+    related_engineering_rules: [ER-09]
+    fitness_function: FF-001
+
+  - id: INV-012
+    name: Equal hashes alone never merge assets
+    statement: The system must not merge logically distinct assets solely because content hashes match.
+    interpretation_note: null
+    rationale: Identical bytes can be two logical assets (the same photo ingested from two Devices, or a file reused in two albums). Merging them loses identity, provenance and history.
+    domain: Media
+    severity: High
+    owner_module: catalog-core
+    enforcement_point: CG-01 condition 4. A merge needs a recorded deterministic pairing rule or user confirmation.
+    validation_method: "Review of pairing rules (each has a Scenario_Catalog entry). Later: test ingest of two equal-checksum files without a pairing rule."
+    negative_test: Ingest two files with equal checksums and no pairing rule. Two Media_Assets exist afterwards, possibly with an uncertain-pairing record. No merge occurred.
+    recovery_behavior: An erroneous merge is reversed from the audit entry and the Recovery_Point catalog snapshot. The pairing rule is corrected.
+    status: Active
+    related_requirements: [R9.6, R9.8, R13.5]
+    related_adrs: [ADR-007, ADR-016]
+    related_properties: []
+    related_engineering_rules: []
+    fitness_function: FF-012
+
+  # ---------------------------------------------------------------- AI
+  - id: INV-003
+    name: AI never silently overrides confirmed metadata
+    statement: AI-generated metadata must never silently override user-confirmed metadata.
+    interpretation_note: null
+    rationale: AI output is probabilistic. A user's confirmation is the authoritative value (AI proposes; deterministic systems decide).
+    domain: AI
+    severity: High
+    owner_module: governance-kernel
+    enforcement_point: Policy stage of the pipeline for AnnotationProposal commands (X13). Conflict-class rule in the sync metadata resolution.
+    validation_method: "Review of the conflict classes. Later: automated check that a proposal targeting a user-confirmed field is rejected."
+    negative_test: Submit an AI proposal for a field with a user-confirmed value. The command is rejected, the confirmed value is unchanged and the proposal is kept as a proposal only.
+    recovery_behavior: The audit entry shows who wrote the value. A wrongly overwritten value is restored from the previous revision or Recovery_Point.
+    status: Active
+    related_requirements: [R14.4, R14.5, R26.4]
+    related_adrs: [ADR-009]
+    related_properties: []
+    related_engineering_rules: []
+    fitness_function: FF-003
+
+  - id: INV-009
+    name: Stale AI result never overwrites newer revision
+    statement: A stale AI inference result must not overwrite a newer asset revision.
+    interpretation_note: null
+    rationale: AI jobs run for a long time and on other Devices. The asset may have changed meanwhile, so the result describes content that no longer exists.
+    domain: AI
+    severity: High
+    owner_module: governance-kernel
+    enforcement_point: "Decision stage: the planned change expects the revision the result refers to. A mismatch rejects the command."
+    validation_method: "Review of the proposal envelope (carries revision identifier). Later: automated check with an older revision."
+    negative_test: Submit an AI result that references revision N when the asset is at N+1. The result is rejected and the asset is unchanged.
+    recovery_behavior: Mark the result stale and schedule recomputation for the current revision under Policy.
+    status: Active
+    related_requirements: [R14.6, R14.9]
+    related_adrs: [ADR-009, ADR-014]
+    related_properties: []
+    related_engineering_rules: []
+    fitness_function: FF-009
+
+  # ---------------------------------------------------------------- Sync
+  - id: INV-006
+    name: Sync retry creates no duplicates
+    statement: A synchronization retry must not create duplicate replicas.
+    interpretation_note: null
+    rationale: Mobile networks drop connections, so retries are routine. A retry that creates a second Replica or asset wastes space and falsifies the Replica count.
+    domain: Sync
+    severity: High
+    owner_module: sync-engine
+    enforcement_point: Stable operation ID checked at the command stage and in CG-01 condition 2.
+    validation_method: "Review of the operation-ID rule. Later: replay the same operation twice."
+    negative_test: Send the same ingest operation twice. One revision and one Replica exist, and the second call returns the first outcome.
+    recovery_behavior: A duplicate found by the integrity scan is reported, one copy is kept by Policy, and the Replica count is recomputed from verified Replicas.
+    status: Active
+    related_requirements: [R26.2]
+    related_adrs: [ADR-012]
+    related_properties: []
+    related_engineering_rules: []
+    fitness_function: FF-006
+
+  - id: INV-008
+    name: Incomplete transfer is never a valid replica
+    statement: An incomplete transfer must never be committed as a valid replica.
+    interpretation_note: null
+    rationale: A truncated file counted as a Replica gives false protection and can later be used as a repair source.
+    domain: Sync
+    severity: Critical
+    owner_module: sync-engine
+    enforcement_point: CG-01 condition 1 (complete and checksum match). Per-chunk checksum in the transfer protocol.
+    validation_method: "Review of the resumable-transfer state machine. Later: interrupt a transfer and check state."
+    negative_test: Cut a transfer before the last chunk, or corrupt one chunk. No Replica or revision is committed, and staged bytes are not counted.
+    recovery_behavior: The transfer resumes from the last verified chunk, or restarts. The Device keeps its copy.
+    status: Active
+    related_requirements: [R26.3]
+    related_adrs: [ADR-012]
+    related_properties: []
+    related_engineering_rules: []
+    fitness_function: FF-008
+
+  # ---------------------------------------------------------------- Security
+  - id: INV-004
+    name: Unauthorized devices have no access
+    statement: An unauthorized device must never access protected Hub resources.
+    interpretation_note: null
+    rationale: The Hub holds the whole library. Access without authentication exposes private media and allows writes.
+    domain: Security
+    severity: Critical
+    owner_module: security-kernel
+    enforcement_point: Session establishment at the Hub (Device identity check) and per-command actor authorization at the Policy stage.
+    validation_method: "Review of the node trust model and pairing. Later: connection attempts from an unpaired Device."
+    negative_test: An unpaired Device requests the manifest, a media object and an ingest. Each is refused and each attempt is audited.
+    recovery_behavior: Revoke the Device, rotate affected session keys and review the audit log for the attempt.
+    status: Active
+    related_requirements: [R15.2, R15.3]
+    related_adrs: [ADR-013]
+    related_properties: []
+    related_engineering_rules: []
+    fitness_function: FF-004
+
+  - id: INV-005
+    name: Hidden and Vault stay out of ordinary indexes
+    statement: Hidden and Vault media must not leak into ordinary gallery indexes.
+    interpretation_note: Hidden and Vault are Privacy_Classes.
+    rationale: Privacy_Class is the user's promise that private media does not show on shared or casual surfaces.
+    domain: Security
+    severity: Critical
+    owner_module: security-kernel
+    enforcement_point: CG-07 condition 3 and restore CG-05 condition 7. Read_Models filter by Privacy_Class and consult the source of truth.
+    validation_method: "Review of each surface (gallery, search, timeline, map view, AI pipeline, unencrypted backup). Later: one negative test per surface."
+    negative_test: Set an asset to Hidden or Vault. It does not appear in gallery, search, timeline or map view, including after a restore.
+    recovery_behavior: The stricter class stays in effect for any consumer that has not applied the change. Leaked index entries are purged and rebuilt from the source of truth.
+    status: Active
+    related_requirements: [R15.4, R15.5]
+    related_adrs: [ADR-010]
+    related_properties: []
+    related_engineering_rules: []
+    fitness_function: FF-005
+
+  - id: INV-010
+    name: Revoked device gets no new session
+    statement: A revoked device must not establish new authorized sessions.
+    interpretation_note: null
+    rationale: A lost or stolen Device must stop having access at once, including a Device that was offline when revoked.
+    domain: Security
+    severity: Critical
+    owner_module: security-kernel
+    enforcement_point: Session establishment checks the revocation list at the Hub and at each node (X12).
+    validation_method: "Review of revocation propagation. Later: revoke an offline Device and reconnect it."
+    negative_test: Revoke a Device while it is offline, then connect it. The session is refused and its earlier sessions are invalid.
+    recovery_behavior: Re-enroll as a new Device identity after user confirmation. Data written by the Device before revocation is reviewed.
+    status: Active
+    related_requirements: [R15.11, R29.1]
+    related_adrs: [ADR-013]
+    related_properties: []
+    related_engineering_rules: []
+    fitness_function: FF-010
+
+  - id: INV-011
+    name: Vault never enters unprotected AI pipeline
+    statement: Vault media must never enter an unprotected normal AI pipeline.
+    interpretation_note: null
+    rationale: AI components may cache, log or transmit content. Vault content must not pass through them without protection.
+    domain: Security
+    severity: Critical
+    owner_module: security-kernel
+    enforcement_point: CG-07 conditions 3 and 4. The ai-scheduler receives no Vault job and drops results that arrive after a class change.
+    validation_method: "Review of job assignment rules. Later: change class with jobs queued."
+    negative_test: Queue an AI job for an asset, then set it to Vault. The job is cancelled and a late result is discarded.
+    recovery_behavior: Delete AI-derived data created for the asset since the change. Record the event in the audit log.
+    status: Active
+    related_requirements: [R15.5, R15.6, R14.7]
+    related_adrs: [ADR-010, ADR-014]
+    related_properties: []
+    related_engineering_rules: []
+    fitness_function: FF-011
+
+  # ---------------------------------------------------------------- Storage
+  - id: INV-013
+    name: Replica healthy only after verification
+    statement: A replica cannot be marked healthy before integrity verification.
+    interpretation_note: null
+    rationale: An unverified copy may be partial or damaged. Counting it as healthy overstates protection.
+    domain: Storage
+    severity: Critical
+    owner_module: replication-engine
+    enforcement_point: Replica state-machine guard on the VERIFYING to HEALTHY transition. CG-01 condition 7.
+    validation_method: "Review of the guard. Later: attempt the transition without a verification result."
+    negative_test: Move a Replica to HEALTHY without a checksum match. The transition is refused.
+    recovery_behavior: The Replica returns to VERIFYING, or to SUSPECT or CORRUPTED if verification fails.
+    status: Active
+    related_requirements: [R10.6]
+    related_adrs: [ADR-020]
+    related_properties: []
+    related_engineering_rules: []
+    fitness_function: FF-013
+
+  - id: INV-014
+    name: Node failure never deletes verified replicas elsewhere
+    statement: Failure of one storage node must not cause deletion of verified replicas on other nodes.
+    interpretation_note: From the merged candidate INV-032. The system does not delete data that it cannot currently explain. Besides the node-failure case, media without a Catalog entry is quarantined and is never deleted automatically (R28.4, Property 20). See AM-07.
+    rationale: A failing node can report wrong state. Automatic cleanup based on that state can destroy the remaining good copies.
+    domain: Storage
+    severity: Critical
+    owner_module: replication-engine
+    enforcement_point: CG-03 deletion condition 4 and the verified-Replica floor. Orphan reconciliation in integrity-repair quarantines instead of deleting.
+    validation_method: "Review of failure handling in the replica placement policy. Later: fail a node and check surviving Replicas. Orphan media case: restore a Catalog without a media entry and check quarantine."
+    negative_test: Take one node offline or report it failed. No Replica on another node is removed. Separately, leave media without a Catalog entry. The media is quarantined and not deleted.
+    recovery_behavior: Start repair from a verified source to restore the Replica count. Quarantined media is reviewed by the user.
+    status: Active
+    related_requirements: [R10.9, R12.6, R27.6, R28.4]
+    related_adrs: [ADR-017, ADR-018]
+    related_properties: [Property 20, Property 25]
+    related_engineering_rules: []
+    fitness_function: FF-014
+
+  - id: INV-018
+    name: Corrupted replica is never a recovery source
+    statement: A corrupted replica must not be used as a trusted recovery source.
+    interpretation_note: null
+    rationale: Restoring from a corrupted copy spreads the damage.
+    domain: Storage
+    severity: Critical
+    owner_module: integrity-repair
+    enforcement_point: Source selection for repair and CG-05 condition 2. A CORRUPTED or SUSPECT Replica is excluded.
+    validation_method: "Review of source selection. Later: restore with one corrupted copy present."
+    negative_test: Mark one Replica CORRUPTED and request a restore or repair. The corrupted Replica is not read as a source.
+    recovery_behavior: Use another verified Replica or Recovery_Point. If none exists, report the asset as below minimum and keep the corrupt copy for diagnosis.
+    status: Active
+    related_requirements: [R10.8]
+    related_adrs: [ADR-020]
+    related_properties: []
+    related_engineering_rules: []
+    fitness_function: FF-018
+
+  - id: INV-023
+    name: Repair uses a verified source
+    statement: Replica repair must use a verified source.
+    interpretation_note: null
+    rationale: Repair from an unverified source can replace a good copy with a bad one.
+    domain: Storage
+    severity: Critical
+    owner_module: integrity-repair
+    enforcement_point: "Repair job precondition: source Replica has a current verification result and the same revision. CG-05 condition 2."
+    validation_method: "Review of the repair procedure. Later: repair attempt with an unverified source."
+    negative_test: Start a repair whose only source has no verification result. The repair is refused.
+    recovery_behavior: Verify the candidate source first. If it fails, keep the target as is and raise an alert.
+    status: Active
+    related_requirements: [R10.8]
+    related_adrs: [ADR-020]
+    related_properties: []
+    related_engineering_rules: []
+    fitness_function: FF-023
+
+  - id: INV-026
+    name: No healthy capacity claim on unknown or critical health
+    statement: A node must not advertise healthy storage capacity when its underlying storage health is unknown or critical.
+    interpretation_note: null
+    rationale: Placement uses advertised capacity. Advertising a failing disk as healthy sends new data to it.
+    domain: Storage
+    severity: High
+    owner_module: health-observability
+    enforcement_point: Capability_Descriptor and health status derivation (status needs criteria). CG-04 condition 4.
+    validation_method: "Review of health criteria. Later: simulate unknown SMART data."
+    negative_test: Make a node's storage health unknown or critical. Its capacity is not advertised as healthy and it receives no new placement.
+    recovery_behavior: Drain or repair under the node lifecycle rules. Capacity returns to healthy only after the health criteria pass.
+    status: Active
+    related_requirements: [R10.13, R11.9]
+    related_adrs: [ADR-025]
+    related_properties: []
+    related_engineering_rules: []
+    fitness_function: FF-026
+
+  # ---------------------------------------------------------------- Backup
+  - id: INV-002
+    name: Backed up only after verification
+    statement: An asset cannot be marked backed up before integrity verification succeeds.
+    interpretation_note: An asset counts as backed up only from Recovery_Point state VERIFIED and reported as backed up from state COMMITTED.
+    rationale: A transferred but unverified copy may be incomplete. Reporting it as a backup gives false assurance.
+    domain: Backup
+    severity: Critical
+    owner_module: backup-engine
+    enforcement_point: CG-06, TRANSFERRED to VERIFIED and condition 3.
+    validation_method: "Review of the Recovery_Point state machine. Later: query backup status of an asset in a TRANSFERRED point."
+    negative_test: Back up an asset and stop at TRANSFERRED. The asset is not reported as backed up.
+    recovery_behavior: The run continues to verification or moves to INVALID. The asset stays at its previous backup status.
+    status: Active
+    related_requirements: [R12.8, R12.9, R12.10, R12.11]
+    related_adrs: [ADR-011, ADR-021]
+    related_properties: []
+    related_engineering_rules: []
+    fitness_function: FF-002
+
+  - id: INV-007
+    name: Backup versions survive sync deletion
+    statement: Backup must preserve recoverable versions independently from sync deletion.
+    interpretation_note: null
+    rationale: Sync copies deletions by design. If backup followed it, one wrong delete would remove every copy.
+    domain: Backup
+    severity: Critical
+    owner_module: backup-engine
+    enforcement_point: CG-03 deletion condition 3. Backup retention is a Protection_Tier setting, not a sync setting.
+    validation_method: "Review of the backup and sync boundary (X9). Later: delete an asset and restore it from backup."
+    negative_test: Delete an asset through sync. Earlier Recovery_Points still contain it and it is restorable until retention ends.
+    recovery_behavior: Restore from the Recovery_Point through CG-05.
+    status: Active
+    related_requirements: [R12.2, R3]
+    related_adrs: [ADR-011, ADR-021]
+    related_properties: []
+    related_engineering_rules: []
+    fitness_function: FF-007
+
+  - id: INV-015
+    name: Replication never propagates deletion into backup
+    statement: Replication must not silently propagate deletion into independent backup repositories.
+    interpretation_note: null
+    rationale: An independent repository protects against replicated mistakes only if deletions do not reach it.
+    domain: Backup
+    severity: Critical
+    owner_module: backup-engine
+    enforcement_point: CG-03 deletion condition 3. Tombstones are not applied to a Backup_Repository.
+    validation_method: "Review of the Tombstone path. Later: delete on a replica and inspect the repository."
+    negative_test: Remove a Replica after a Tombstone. The Backup_Repository content is unchanged.
+    recovery_behavior: If content was removed, restore it from an earlier Recovery_Point and raise a high-severity alert.
+    status: Active
+    related_requirements: [R12.2, R12.3, R27.6]
+    related_adrs: [ADR-011, ADR-018]
+    related_properties: []
+    related_engineering_rules: []
+    fitness_function: FF-015
+
+  - id: INV-017
+    name: Recovery point is a consistent cut
+    statement: A backup recovery point must preserve consistent relationships between media objects and catalog metadata.
+    interpretation_note: Satisfied by the Consistent_Cut.
+    rationale: A catalog that refers to missing objects, or objects without catalog records, cannot be restored correctly.
+    domain: Backup
+    severity: Critical
+    owner_module: backup-engine
+    enforcement_point: CG-06 TRANSFERRED to VERIFIED (same catalog revision, every referenced object present). CG-05 condition 4.
+    validation_method: "Review of the cut procedure. Later: catalog snapshot with a missing object reference."
+    negative_test: Build a point whose catalog refers to an object missing from the repository. It fails at VERIFIED.
+    recovery_behavior: The point becomes INVALID. The previous VALIDATED point is untouched.
+    status: Active
+    related_requirements: [R12.5, R12.10, R12.27]
+    related_adrs: [ADR-021, ADR-023]
+    related_properties: []
+    related_engineering_rules: []
+    fitness_function: FF-017
+
+  - id: INV-020
+    name: Backup retention independent of sync
+    statement: Backup retention must be independent from ordinary synchronization operations.
+    interpretation_note: null
+    rationale: Retention that changes with sync activity lets a sync fault shorten the recovery window.
+    domain: Backup
+    severity: Critical
+    owner_module: backup-engine
+    enforcement_point: Retention change needs a separate administrative command (CG-03 condition 3). Sync credentials have no retention rights.
+    validation_method: "Review of credential scopes. Later: attempt retention change with a sync credential."
+    negative_test: Use a sync credential to shorten retention. The command is denied.
+    recovery_behavior: Restore the retention value from the audit log. Re-evaluate Recovery_Point pruning.
+    status: Active
+    related_requirements: [R12.2, R12.3]
+    related_adrs: [ADR-011, ADR-021]
+    related_properties: []
+    related_engineering_rules: []
+    fitness_function: FF-020
+
+  - id: INV-024
+    name: Recovery point valid only after restore validation
+    statement: A recovery point cannot be marked valid until restore validation succeeds.
+    interpretation_note: Valid means state VALIDATED.
+    rationale: Only a restore test shows that data is recoverable. Checksums alone do not.
+    domain: Backup
+    severity: Critical
+    owner_module: backup-engine
+    enforcement_point: CG-06 COMMITTED to VALIDATED.
+    validation_method: "Review of the validation procedure per tier. Later: attempt the transition without a validation result."
+    negative_test: A catalog snapshot with a missing Replica reference must fail at VALIDATED.
+    recovery_behavior: The point stays COMMITTED or becomes INVALID. An alert is raised and the latest VALIDATED point is kept.
+    status: Active
+    related_requirements: [R12.12, R12.14, R12.17, R12.27]
+    related_adrs: [ADR-021]
+    related_properties: []
+    related_engineering_rules: []
+    fitness_function: FF-024
+
+  - id: INV-027
+    name: Backup repository not deletable via sync permissions
+    statement: A backup repository must not be deletable through ordinary synchronization permissions.
+    interpretation_note: null
+    rationale: Ransomware or stolen sync credentials must not be able to remove the last good copy.
+    domain: Backup
+    severity: Critical
+    owner_module: backup-engine
+    enforcement_point: Credential isolation of the Backup_Repository. A repository that cannot meet it is labelled not ransomware-resilient.
+    validation_method: "Review of credential scopes. Later: attempt deletion with Hub and sync credentials."
+    negative_test: Attempt to delete repository content with Hub credentials. The attempt is refused.
+    recovery_behavior: Restore from an immutable or offline copy. Rotate credentials.
+    status: Active
+    related_requirements: [R12.3, R12.4]
+    related_adrs: [ADR-011, ADR-021]
+    related_properties: []
+    related_engineering_rules: []
+    fitness_function: FF-027
+
+  - id: INV-028
+    name: Damaged snapshot never replaces verified point
+    statement: A damaged or incomplete backup snapshot must not replace a previously verified recovery point.
+    interpretation_note: null
+    rationale: A failed run that overwrote the previous point would leave nothing recoverable.
+    domain: Backup
+    severity: Critical
+    owner_module: backup-engine
+    enforcement_point: CG-06 additional condition 2. Runs write new points and never edit an existing one.
+    validation_method: "Review of repository write protocol. Later: fail a run midway."
+    negative_test: A failed run leaves the previous VALIDATED point untouched.
+    recovery_behavior: Mark the new point INVALID, alert, retry the run. Keep the latest VALIDATED point.
+    status: Active
+    related_requirements: [R12.14, R12.15, R12.27]
+    related_adrs: [ADR-021]
+    related_properties: []
+    related_engineering_rules: []
+    fitness_function: FF-028
+
+  # ---------------------------------------------------------------- Governance
+  - id: INV-016
+    name: Every committed asset has a protection policy
+    statement: Every committed asset must have a defined protection policy.
+    interpretation_note: The policy is the Protection_Tier assigned at the ingest Commit_Gate.
+    rationale: An asset with no tier has no target, so nobody notices when it is under-protected.
+    domain: Governance
+    severity: High
+    owner_module: governance-kernel
+    enforcement_point: CG-01 condition 5 and CG-02. Tier assignment commits in the same transaction as the revision.
+    validation_method: "Review of the ingest gate. Later: query for assets without a tier assignment."
+    negative_test: Ingest an asset where tier assignment fails. The ingest does not commit.
+    recovery_behavior: Assign the default tier from Policy to any asset found without one and audit the assignment.
+    status: Active
+    related_requirements: [R10.3, R10.4]
+    related_adrs: [ADR-019, ADR-021]
+    related_properties: []
+    related_engineering_rules: []
+    fitness_function: FF-016
+
+  - id: INV-019
+    name: Write authority needs explicit transition
+    statement: A storage node must not gain write authority without an explicit authority transition.
+    interpretation_note: null
+    rationale: Implicit authority (for example a NAS that starts writing because it is reachable) leads to two writers.
+    domain: Governance
+    severity: Critical
+    owner_module: governance-kernel
+    enforcement_point: CG-04 (promotion) and the epoch check at the command stage.
+    validation_method: "Review of the authority model. Later: write from a node with no promotion record."
+    negative_test: A node with no promotion record submits a write for an Authority_Domain. The write is rejected.
+    recovery_behavior: Quarantine the writes and reconcile under the rejoin procedure.
+    status: Active
+    related_requirements: [R2.5, R11.1, R11.9]
+    related_adrs: [ADR-022]
+    related_properties: []
+    related_engineering_rules: []
+    fitness_function: FF-019
+
+  - id: INV-021
+    name: No two conflicting write leases
+    statement: Two nodes must not simultaneously hold conflicting authoritative write leases.
+    interpretation_note: Interpretation note from the merged candidate INV-031. The write receiver enforces this Invariant mechanically. A Storage_Node rejects a write whose Authority_Epoch is lower than the highest it has seen for the Authority_Domain (R11.4, Property 28). See AM-06.
+    rationale: Two writers diverge. Merging their changes can lose data.
+    domain: Governance
+    severity: Critical
+    owner_module: governance-kernel
+    enforcement_point: CG-04 conditions 1 and 2. Epoch check at the command stage and at each Storage_Node.
+    validation_method: "Review of the authority model and lease expiry rule. Later: failover test matrix (nine scenarios)."
+    negative_test: Promote a node while the old authority is reachable and has not confirmed demotion. The promotion is refused. A write with a lower epoch is rejected by the receiving node.
+    recovery_behavior: Keep the highest epoch as authority. Quarantine writes from the lower epoch for review.
+    status: Active
+    related_requirements: [R11.3, R11.4, R11.9, R11.10, R11.12]
+    related_adrs: [ADR-022, ADR-023]
+    related_properties: [Property 27, Property 28]
+    related_engineering_rules: []
+    fitness_function: FF-021
+
+  - id: INV-022
+    name: Stale primary never overwrites promoted node
+    statement: A stale primary node must not overwrite a newer promoted node during rejoin.
+    interpretation_note: null
+    rationale: An old primary returning from a partition holds writes the new authority has not seen. Applying them blindly overwrites newer data.
+    domain: Governance
+    severity: Critical
+    owner_module: governance-kernel
+    enforcement_point: Rejoin procedure and epoch check. Writes made after the promotion are quarantined (R11.13). CG-04 failure behavior.
+    validation_method: "Review of rejoin steps. Later: rejoin with divergent writes test."
+    negative_test: Rejoin a node with a lower epoch and divergent writes. Its writes do not overwrite the promoted node's state and are quarantined.
+    recovery_behavior: Present quarantined writes to the user. Reconcile before the node accepts writes.
+    status: Active
+    related_requirements: [R11.13]
+    related_adrs: [ADR-022]
+    related_properties: [Property 29]
+    related_engineering_rules: []
+    fitness_function: FF-022
+
+  - id: INV-025
+    name: Fully protected only at policy target
+    statement: A protected asset must meet the configured protection policy before the system reports it as fully protected.
+    interpretation_note: Meeting the Protection_Tier target, per Requirement 12.
+    rationale: Protected is a promise to the user. Reporting it early hides risk.
+    domain: Governance
+    severity: High
+    owner_module: governance-kernel
+    enforcement_point: Compliance state derivation (meets target, meets minimum, below minimum). CG-02 condition 4.
+    validation_method: "Review of the derivation rules. Later: raise a tier and check status until copies exist."
+    negative_test: Raise an asset's tier. It is not reported fully protected until verified copies meet the new target.
+    recovery_behavior: Show the shortfall and queue replication or backup to reach the target.
+    status: Active
+    related_requirements: [R12.23, R10.10]
+    related_adrs: [ADR-021]
+    related_properties: [Property 16]
+    related_engineering_rules: []
+    fitness_function: FF-025
+
+  # ---------------------------------------------------------------- Adopted candidates
+  - id: INV-029
+    name: Device deletes local copy only with receipt
+    statement: A Device must not delete its local copy of an asset before it holds a valid Protection_Receipt for that revision.
+    interpretation_note: null
+    rationale: An Ingest_Receipt is only transport acknowledgement. Deleting before protection is verified can leave the only copy on the Hub staging area.
+    domain: Sync
+    severity: Critical
+    owner_module: sync-engine
+    enforcement_point: Device sync client cleanup guard. The Hub issues the Protection_Receipt only when the tier minimum is met by independent copies.
+    validation_method: "Review of the cleanup guard and receipt content. Later: automated test of cleanup with and without receipt."
+    negative_test: Request local cleanup with only an Ingest_Receipt. Cleanup is refused. A Hub storage failure between the two receipts leaves the Device copy intact.
+    recovery_behavior: Keep the Device copy and re-run protection. If a copy was deleted wrongly, repair from the Hub or a Recovery_Point and raise an alert.
+    status: Adopted
+    related_requirements: [R26.7, R26.10, R26.11, R26.12, R26.13]
+    related_adrs: [ADR-012]
+    related_properties: [Property 23]
+    related_engineering_rules: []
+    fitness_function: FF-029
+
+  - id: INV-030
+    name: Long-offline party reconciles before submitting
+    statement: A Device or Storage_Node beyond its Maximum_Offline_Period must reconcile against current Tombstones before submitting changes.
+    interpretation_note: null
+    rationale: An offline Device that re-uploads a deleted asset would resurrect it, because the Tombstone may have expired locally.
+    domain: Sync
+    severity: High
+    owner_module: sync-engine
+    enforcement_point: "Sync session start: the offline duration is checked and reconciliation is a precondition for change submission. Tombstone retention exceeds the maximum offline period plus margin."
+    validation_method: "Review of the session state machine. Later: offline Device scenario in the Scenario_Catalog."
+    negative_test: An offline Device beyond the period re-uploads a deleted asset without reconciling. The upload is not accepted.
+    recovery_behavior: Run reconciliation against Tombstones and authority state, then submit the allowed changes. Resurrected content is quarantined for review.
+    status: Adopted
+    related_requirements: [R27.3, R27.4, R27.5, R26.14]
+    related_adrs: [ADR-012, ADR-022]
+    related_properties: [Property 24]
+    related_engineering_rules: []
+    fitness_function: FF-030
+
+  # INV-031 and INV-032 are retired below, in file order after INV-030.
+  - id: INV-031
+    name: Merged into INV-021
+    statement: A Storage_Node must reject a write whose Authority_Epoch is lower than the highest it has seen for the Authority_Domain.
+    status: Retired
+    merged_into: INV-021
+    retired_reason: It is the write-receiver enforcement of INV-021. Two identifiers would test the same property (Property 28).
+    amendment: AM-06
+
+  - id: INV-032
+    name: Merged into INV-014
+    statement: Media without a Catalog entry must be quarantined and never deleted automatically.
+    status: Retired
+    merged_into: INV-014
+    retired_reason: Both rules say that the system does not delete data it cannot explain. The test is Property 20.
+    amendment: AM-07
+
+  - id: INV-033
+    name: No plaintext Vault in any backup
+    statement: Vault media must never appear in plaintext in any backup.
+    interpretation_note: null
+    rationale: INV-011 covers the AI pipeline only. A plaintext Vault object in a backup exposes it to anyone with repository access.
+    domain: Security
+    severity: Critical
+    owner_module: backup-engine
+    enforcement_point: CG-07 condition 5 and the backup encryption gate. Vault objects are written only through an explicitly configured encrypted backup policy.
+    validation_method: "Review of backup policy and key handling. Later: scan a repository for Vault object plaintext."
+    negative_test: Back up a Vault asset without an encrypted path. The backup of that asset is refused and the state is reported.
+    recovery_behavior: Remove the plaintext object where deletion is permitted for security remediation, rotate keys and report the exposure.
+    status: Adopted
+    related_requirements: [R15.5, R15.6, R15.7, R15.8]
+    related_adrs: [ADR-010, ADR-021]
+    related_properties: [Property 13]
+    related_engineering_rules: []
+    fitness_function: FF-033
+
+  - id: INV-034
+    name: Unvalidated point never reported validated
+    statement: A Recovery_Point that is not VALIDATED must never be reported as validated or proven recoverable.
+    interpretation_note: null
+    rationale: INV-024 governs the state transition. INV-034 governs the external claim. A correct internal state can still be reported wrongly.
+    domain: Backup
+    severity: Critical
+    owner_module: backup-engine
+    enforcement_point: CG-06 additional condition 4 and every status report and emergency restore label.
+    validation_method: "Review of status wording. Later: query the report for a COMMITTED point."
+    negative_test: Report on a COMMITTED point. It is labelled backed up and not validated. An emergency restore from it is labelled unvalidated.
+    recovery_behavior: Correct the report and audit the incorrect claim.
+    status: Adopted
+    related_requirements: [R12.11, R12.16, R12.17]
+    related_adrs: [ADR-021]
+    related_properties: [Property 14, Property 15]
+    related_engineering_rules: []
+    fitness_function: FF-034

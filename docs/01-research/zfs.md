@@ -1,0 +1,51 @@
+# ZFS Research
+
+| Field | Value |
+|---|---|
+| Title | ZFS Research |
+| Status | Draft |
+| Version | 0.1.0 |
+| Last updated | 2026-11-30 |
+| Linked requirements | [R4](../../.kiro/specs/personal-media-ecosystem/requirements.md) (4.1, 4.2, 4.7, 4.9, 4.10) |
+
+This document is the research entry for ZFS, as documented by the OpenZFS project. It covers the dimensions of requirement 4.2 and ends with adopted lessons, rejected lessons and the reason for each (4.9). Claim labels, the source format and the unavailable-source rule follow [research-conventions.md](./research-conventions.md). Headers and links follow [CONVENTIONS.md](../CONVENTIONS.md). Sources `RS-219` to `RS-223` are defined in the [source register](./research-conventions.md#6-source-register). Unverified claims `UC-219` to `UC-221` are in the [unverified-claims index](../10-validation/unverified-claims-index.md). Profile-level comparison with RAID, Btrfs and Storage Spaces is in the [storage-protection comparison](./storage-protection-comparison.md), which this document does not repeat.
+
+## Source availability (4.10)
+
+The OpenZFS page on checksums (`RS-223`) returned only a redirect notice on 2026-11-30 and no content. Claims that depend only on that page are Unverified (`UC-219`, `UC-220`). The four manual pages `RS-219` to `RS-222` were read in full or in the selected sections cited. The page was not retried through the redirect target. It is to be retried at the next research pass. This research did not run ZFS, so no claim is Observed. The manual pages describe the `master` branch, and the version of any deployed release was not checked.
+
+## 1. Dimension table
+
+| Dimension | Findings |
+|---|---|
+| Architecture | A ZFS storage pool is a logical collection of devices that provide space for datasets. The pool is also the root of the file system hierarchy. The physical storage characteristics are managed by the `zpool` command. [Documented: RS-219, File System Hierarchy] A pool is built from virtual devices (vdevs): disk, file, mirror, raidz1, raidz2, raidz3 and draid. [Documented: RS-220] The OpenZFS documentation describes file-backed vdevs as strongly discouraged and designed mainly for experiments. [Documented: RS-220, file] |
+| Data model | Datasets (file systems and volumes) form a hierarchy with inherited properties such as `mountpoint`. [Documented: RS-219, Mount Points] A snapshot is a read-only copy of a file system or volume. A bookmark is a read-only reference to the point in time of a snapshot and survives deletion of the snapshot. A clone is a writable dataset created from a snapshot, and the snapshot cannot be destroyed while a clone exists. [Documented: RS-219, Snapshots, Bookmarks, Clones] Block cloning makes a shallow copy by reference, tracked in a Block Reference Table. [Documented: RS-219, Block cloning] |
+| Storage | A mirror of N disks of size X holds X bytes and survives N-1 failures. [Documented: RS-220, mirror] A raidz group with P parity disks and N disks of size X holds about (N-P)*X bytes and survives P failures, and raidz does not suffer from the RAID 5 and 6 "write hole". [Documented: RS-220, raidz] draid adds distributed hot spares and fully sequential resilvering, at the cost of a fixed stripe width that raises the minimum allocation size (32 KiB with the default D=8 and 4 KiB sectors). [Documented: RS-220, draid] Snapshots consume no space at creation and consume space as the active data changes. [Documented: RS-219, Snapshots] Block-level deduplication is synchronous, and the documentation recommends at least 1.25 GiB of RAM per 1 TiB of storage with deduplication enabled. [Documented: RS-219, Deduplication] |
+| Replication | `zfs send` writes a stream representation of a snapshot, which can be full or incremental between two snapshots, and can be piped to another system. [Documented: RS-222] The `-R` option produces a replication stream that preserves properties, snapshots, descendant file systems and clones. [Documented: RS-222, -R] With `-F` on receive, snapshots and file systems that do not exist on the sending side are destroyed. [Documented: RS-222, -R] The stream format is committed, so streams can be received on future ZFS versions. [Documented: RS-222] Snapshot holds can be sent with `-h`. [Documented: RS-222, -h] |
+| Backup | Snapshots and `zfs send` are the building blocks for backup to a second pool or machine. [Inferred: from RS-219 (snapshots are read-only, point-in-time) and RS-222 (incremental streams to another system).] A snapshot in the same pool as its data shares that pool's failure domain. [Inferred: from RS-219, where a snapshot shares data blocks with the active dataset.] A raw send of an encrypted dataset sends the data as it exists on disk, so a backup can be taken without the encryption keys loaded and received on a machine that cannot read or alter it undetected. [Documented: RS-222, -w] |
+| Integrity | A normal scrub examines all data in a pool and verifies each block's checksum. For mirror, raidz and draid devices ZFS repairs damage found during a scrub. [Documented: RS-221] Scrub reads all data and finds silent errors, while resilver examines only data known to be out of date. [Documented: RS-221] A thorough scrub (`-t`) also decrypts and decompresses blocks to catch the rare case where the checksum matches but decryption or decompression fails. [Documented: RS-221, -t] Only one scrub or resilver runs at a time because of their I/O load. [Documented: RS-221] A paused scrub keeps its progress across a restart or export. [Documented: RS-221, -p] An error scrub can re-check only files with known errors. [Documented: RS-221, -e] The checksum algorithm and the point at which checksums are stored are not established. [Unverified: UC-219] Whether ZFS repairs a bad block on an ordinary read, and not only during a scrub, is not established. [Unverified: UC-220] |
+| Security | ZFS supports encrypted datasets. A scrub does not need the keys loaded for ordinary checksum verification, but a thorough scrub does. [Documented: RS-221] A send of an encrypted dataset must use `-w` or `-U` when properties are included, and `-U` sends the data unencrypted. [Documented: RS-222, -p, -U] Sending without `-w` may re-encrypt the data on the receiving system under a different key and then disables raw sends of incrementals to that system. [Documented: RS-222, -w] The key-management model, the cipher and the encryption scope are not established. [Unverified: UC-221] |
+| Limitations | Deduplication is resource-intensive and can cause slow I/O and problems importing a pool through memory exhaustion. The documentation recommends regular backups before using it and compression as a cheaper alternative. [Documented: RS-219, Deduplication] Block cloning cannot clone blocks that are not yet written, are encrypted or have different `recordsize`, and most Linux versions refuse cross-dataset clones. [Documented: RS-219, Block cloning] A replication stream of a file system with large blocks, sent without `-L`, produces a copy with a different block layout, and an incremental stream sent back in the opposite direction is rejected. Recovery needs a full receive into a new dataset. [Documented: RS-222, -L] raidz groups are recommended at 3 to 9 devices. [Documented: RS-220, raidz] |
+
+## 2. Adopted lessons
+
+| Lesson | Reason |
+|---|---|
+| Verify every block against a stored checksum in a scheduled scrub, and repair from a redundant copy. | It maps directly to the Replica verification and repair rules (10.6, 10.8) and to the scrubbing ADR (ADR-020). The Ecosystem applies the idea at the Stored_Object level and not only inside one pool. |
+| Separate scrub (everything) from resilver (only what is known to be stale). | It supports a repair policy that reads only what is needed after a node returns, and a periodic full verification. |
+| Pausable, resumable scrub with a persisted checkpoint, and a date-range scrub. | A scrub over a large library must survive restarts. A time-ranged scrub supports verifying recently ingested assets first, which fits the ingestion protection rule (26.11). |
+| A thorough check that also decrypts and decompresses. | A checksum over stored bytes is not proof that the content is usable. The Ecosystem's Recovery_Point validation (12.10) should include a content check that decrypts. |
+| Read-only snapshots, and bookmarks as lightweight reference points that outlive the snapshot. | A bookmark is a model for a Recovery_Point reference that survives pruning of the data it points to. |
+| Raw (still encrypted) replication to an untrusted target. | It matches the Storage_Target and Vault model, where the target holds data without holding the keys. |
+| A committed, forward-compatible stream format. | A replication or backup format must remain readable by future versions of the Ecosystem, which the DR plan depends on. |
+
+## 3. Rejected lessons
+
+| Lesson | Reason |
+|---|---|
+| ZFS as a required storage substrate for every Storage_Node. | The Storage_Target model must work on passive endpoints and cloud object stores that cannot run ZFS. ZFS stays one allowed substrate behind the storage abstraction (ADR-024). |
+| Pool-local redundancy and snapshots as protection tiers. | They share one pool's failure domain and administrative credentials, and Disk_Redundancy is not a backup (3.3, 3.4). [Inferred: see the Backup row.] |
+| Deduplication at the file-system level. | The memory cost and import risk are documented (RS-219), and the Ecosystem's deduplication decision (ADR-016) is made at the asset level with deterministic pairing rules (9.8), not by block equality. |
+| Replication that destroys what is missing on the sender. | `-F` on receive destroys snapshots and file systems absent on the sending side (RS-222). A deletion-propagating mirror does not count as an independent copy (26.12). |
+| Send flags and pool feature flags as hidden preconditions of recovery. | The large-block case shows that a copy made without a flag can later reject reverse replication (RS-222). A Blueprint recovery procedure must not depend on flags remembered by an operator. |
+| Using ZFS scrub results as a statement about the whole Ecosystem's data. | A scrub verifies one pool. It says nothing about other Replicas or about the catalog (10.9). |
