@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["pme_catalog"]
+members = ["pme_catalog", "pme_storage"]
 
 [workspace.package]
 edition = "2024"

@@ -1,0 +1,15 @@
+[package]
+name = "pme_storage"
+version = "0.1.0"
+description = "Phase 01 local storage driver: content-addressed write-once Originals and a separate derived-content cache."
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+pme_catalog = { path = "../pme_catalog" }
+sha2 = "0.11.3"
+
+[lints]
+workspace = true

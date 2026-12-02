@@ -471,7 +471,7 @@ Task order follows the design's Phase 00 document production order and the appro
   - [ ] 25.D Platform capability spike (filesystem and Rust binding parts done on Windows desktop, S1 to S5 pass; media-library access, background execution and non-Windows targets not tested)
   - [x] 25.E RK-S05 parser isolation design before import path is written (design written in phase-01-design.md; tests IS-1..IS-8 not yet run)
   - [x] 25.F Implement catalog core (Media_Asset, Media_Revision, Stored_Object, Replica; SQLite schema v1; single writer; schema_version constant). Implemented in core/pme_catalog; contract in docs/12-roadmap/catalog-schema-v1.md; 14 tests pass; awaiting Reviewer report before 25.G
-  - [ ] 25.G Implement local storage driver (content-addressed write-once object store behind ADR-024 port; derived-content separation)
+  - [x] 25.G Implement local storage driver (content-addressed write-once object store behind ADR-024 port; derived-content separation). Implemented in core/pme_storage; design and results in docs/12-roadmap/storage-driver-v1.md; 18 tests pass; awaiting Reviewer review before 25.H
   - [ ] 25.H Implement import pipeline (folder discovery, file type validation, metadata extraction, ingest gate, tier assignment, audit event)
   - [ ] 25.I Implement browse read models (timeline projection, thumbnail cache; non-writer; posture display)
   - [ ] 25.J Execute tests 01-A1 to 01-A5 and document results

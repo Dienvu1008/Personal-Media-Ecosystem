@@ -74,7 +74,7 @@ jobs:
         run: cargo run --release --locked
 
   catalog-core:
-    name: Catalog core (format, lint, test)
+    name: Core crates (format, lint, test)
     runs-on: windows-latest
     timeout-minutes: 20
     defaults:
@@ -87,6 +87,6 @@ jobs:
       - name: Format
         run: cargo fmt --check
       - name: Lint
-        run: cargo clippy --all-targets --locked -- -D warnings
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Tests
-        run: cargo test --locked
+        run: cargo test --workspace --locked
