@@ -79,10 +79,10 @@ fn main() {
                 e.1 += 1;
                 no_ctime += i.creation_unix.is_none() as u32;
                 no_dims += (i.width == 0) as u32;
-                zero_dur += (i.duration_ms == 0) as u32;
+                zero_dur += i.duration_ms.is_none() as u32;
                 (
                     "ok".to_string(),
-                    i.duration_ms,
+                    i.duration_ms.unwrap_or(0),
                     i.width,
                     i.height,
                     i.creation_unix.unwrap_or(0),
@@ -113,7 +113,7 @@ fn main() {
     println!("by extension (total, ok): {by_ext:?}");
     println!("results: {results:?}");
     println!(
-        "ok but creation time unknown: {no_ctime}; no dimensions: {no_dims}; zero duration: {zero_dur}"
+        "ok but creation time unknown: {no_ctime}; no dimensions: {no_dims}; duration unknown: {zero_dur}"
     );
     println!(
         "read time ms: p50 {:.2} p95 {:.2} max {:.2}",

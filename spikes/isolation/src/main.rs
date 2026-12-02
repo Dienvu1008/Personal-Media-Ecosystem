@@ -102,8 +102,18 @@ fn main() {
         }
         "mp4" => match pme_isolation::mp4::read_file(Path::new(&rest[0])) {
             Ok(i) => emit(
-                i.duration_ms,
-                &format!("w{}h{}c{}", i.width, i.height, i.creation_unix.unwrap_or(0)),
+                i.duration_ms.unwrap_or(0),
+                &format!(
+                    "w{}h{}c{}{}",
+                    i.width,
+                    i.height,
+                    i.creation_unix.unwrap_or(0),
+                    if i.duration_ms.is_none() {
+                        "-dur-unknown"
+                    } else {
+                        ""
+                    }
+                ),
             ),
             Err(_) => std::process::exit(3),
         },

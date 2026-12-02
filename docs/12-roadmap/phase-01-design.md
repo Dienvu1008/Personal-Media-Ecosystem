@@ -353,7 +353,7 @@ Corpus: 536 files with extension `.mp4`, `.mov`, `.m4v` or `.3gp` found recursiv
 |---|---|---|---|
 | E1 | One file begins with a `moof` box and has no `moov`: a fragment-only segment of 104 KB. Rejected as `NoMoov` | 1 | Correct rejection. Such a file stays an Original with placeholder metadata |
 | E2 | Files with no `ftyp` box, starting with a QuickTime `pnot` atom. All parsed correctly | 19 | The reader must not require `ftyp`. It does not |
-| E3 | `mvhd` duration is 0 in fragmented files (brands `isom`/`iso5`, about 100 KB each). The reader reports duration 0 | 10 | **Defect to fix:** 0 means "unknown" for fragmented files, not "zero length". Report as unknown. Real duration needs `mehd` or `sidx`, not implemented |
+| E3 | `mvhd` duration is 0 in fragmented files (brands `isom`/`iso5`, about 100 KB each). The reader reports duration 0 | 10 | **Fixed in Task 30** (commit below): the reader now returns `None` (unknown) for a stored duration of 0 or the all-ones value. Real duration for fragmented files needs `mehd` or `sidx`, not implemented |
 | E4 | No usable `tkhd` dimensions (width 0) | 16 | Probably audio-only or fragmented files. The cause was not verified per file. Display no dimensions |
 | E5 | Creation time stored as 0 or before 1970, reported as unknown | 54 (about 10%) | Capture date from the container is missing for about one file in ten. File time must remain the fallback and stay labelled |
 | E6 | Creation times found range from 2007 to 2021 | - | No future or implausible values seen. A sanity range check is still advisable |
@@ -386,3 +386,54 @@ B1 reads metadata for 99.8% of this collection quickly (p95 127 ms, no source fi
 | Fuzzing | Smoke test accepted for the gate; deep fuzzing at Phase 01 exit |
 | Byte-only import | Approved, not implemented |
 | Reviewer confirmation | **Pending.** Gate remains NOT PASSED |
+
+## 21. Entry Gate decision: CONDITIONAL PASS (Task 30)
+
+**Reviewer decision, 2026-12-02: Conditional PASS** for the Phase 01 Entry Gate. Basis: IS-1..IS-9 pass on Windows desktop and in CI; RK-T01 passes for the agreed Windows-desktop scope; B1 was checked on 536 real files with 535 parsed and no source file changed.
+
+This decision is **not** "Gate fully cleared". The agent may not start milestone 25.F (catalog core) until the Reviewer says exactly: "Gate fully cleared, proceed to 25.F". The Reviewer opens and merges the pull request first.
+
+### Conditions
+
+| # | Condition | Status |
+|---|---|---|
+| C1 | Fix E3: a `mvhd` duration of 0 returns unknown (`None`), never 0 | **Done.** `Mp4Info.duration_ms` is now `Option<u64>`. 0 and the all-ones values give `None`. New test `zero_or_all_ones_duration_is_unknown_not_zero`. Re-scan of the same 536 files: 535 parsed, 10 now report "duration unknown" (before: 10 reported as 0), 0 source files changed. The worker marks them `-dur-unknown` in its stand-in output |
+| C2 | Record residual risks (below) | **Done** |
+| C3 | E1, E2, E4, E5, E7, E8 accepted as known limitations at this stage | **Recorded** below |
+| C4 | B1 may not be used in the product path until C1 and C2 are met | C1 and C2 are met. B1 still runs only inside the isolated worker |
+
+Verification of C1: `cargo clippy -D warnings` clean; `cargo test --release --locked` in `spikes/isolation` passes (6 unit tests including the new one, 9 integration tests). CI for this commit has not been run at the time of writing.
+
+### Known limitations accepted (E1, E2, E4, E5, E7, E8)
+
+| ID | Limitation | Product behaviour |
+|---|---|---|
+| E1 | Fragment-only MP4 segments have no `moov` and are rejected | Original kept; placeholder; no metadata |
+| E2 | Files without `ftyp` (QuickTime `pnot` first) are accepted | None needed; the reader does not require `ftyp` |
+| E4 | Some files give no dimensions; cause unverified per file | No dimensions shown |
+| E5 | About 10% of files carry no creation time | Fall back to file time, labelled "from file time" |
+| E7 | `tkhd` gives display size; Windows shows coded size | Dimensions are defined as display size, or not shown |
+| E8 | Rotation matrix not read | Orientation is not claimed; portrait phone video may show unrotated dimensions |
+
+### Residual risks (open, none accepted by the agent)
+
+| # | Residual risk | Why it remains | Owner and timing |
+|---|---|---|---|
+| RR-1 | Deep fuzzing deferred. Only a 300,000-mutant smoke test exists. A parser flaw could survive | Reviewer deferred `cargo-fuzz` to Phase 01 exit | Reviewer decision at Phase 01 exit (RK-S05) |
+| RR-2 | Isolation was proven with a stand-in worker, not with the real B1 reader under hostile real-world files | Only the synthetic hostile file was run inside the worker | Run B1 inside the worker on the real corpus once the import path exists |
+| RR-3 | Isolation is Windows-only (AppContainer plus Job Object), same user, not a defence against kernel exploits or an administrator | By design and by scope | Later phases for other platforms |
+| RR-4 | CPU limit enforcement is slow (7.7 s observed against a 2 s limit); the wall timeout is the dependable bound | Measured in IS-4 | Keep the wall timeout in product code |
+| RR-5 | A crashing worker is classified as timed out; the failure reason text is imprecise | Windows crash handling delays exit past the timeout | Improve the worker error mode before product use |
+| RR-6 | Rotation matrix not read (E8) | Not implemented | Add before showing orientation |
+| RR-7 | Display size versus coded size (E7) | Different definitions | Define in the metadata contract |
+| RR-8 | Fragmented MP4 duration unknown (E3, now reported as unknown) | `mehd` and `sidx` not read | Optional later improvement |
+| RR-9 | Container creation time may reflect upload or encode time, and about 10% have none | Device behaviour | Label "from container"; never override better capture dates without a rule |
+| RR-10 | B1 evidence comes from one collection on one machine and 45 cross-checked samples | Limited corpus | Re-check when more sample sets exist |
+| RR-11 | Hand-written parser code must be maintained | No crate evaluated | Review at Phase 01 exit |
+| RR-12 | Mobile, Linux, macOS and background execution untested | Out of Phase 01 scope by Reviewer decision | Conditions for later phases |
+| RR-13 | 01-A4 benchmark not run; thresholds are provisional | No importer yet | Run at the vertical slice, with RD-S |
+| RR-14 | Windows-hosted CI runner behaviour for AppContainer was observed once | One CI run | Watch for regressions |
+| RR-15 | Build flake: one release build failed in cargokit and passed on retry | Cause undiagnosed | CI should retry once; diagnose if it recurs |
+
+### Gate status
+**CONDITIONAL PASS.** Conditions C1 and C2 are done. Pending: Reviewer merges the pull request, then states "Gate fully cleared, proceed to 25.F". Nothing in 25.F or later has been started.

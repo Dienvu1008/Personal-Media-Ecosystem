@@ -14,7 +14,9 @@ const MAC_TO_UNIX_SECONDS: u64 = 2_082_844_800;
 
 #[derive(Debug, PartialEq, Clone, Default)]
 pub struct Mp4Info {
-    pub duration_ms: u64,
+    /// `None` = unknown. A stored duration of 0 (fragmented files keep the real length in
+    /// `mehd`/`sidx`, which this reader does not read) or the all-ones "unknown" value is `None`.
+    pub duration_ms: Option<u64>,
     /// Unix seconds, or `None` when the container stores 0 or a pre-1970 value.
     pub creation_unix: Option<u64>,
     pub width: u32,
@@ -86,7 +88,12 @@ fn parse_mvhd(p: &[u8], out: &mut Mp4Info) -> Result<(), Mp4Error> {
     if timescale == 0 {
         return Err(Mp4Error::Malformed("timescale 0"));
     }
-    out.duration_ms = (duration as u128 * 1000 / timescale as u128).min(u64::MAX as u128) as u64;
+    let unknown = duration == 0 || (v == 0 && duration == u32::MAX as u64) || duration == u64::MAX;
+    out.duration_ms = if unknown {
+        None
+    } else {
+        Some((duration as u128 * 1000 / timescale as u128).min(u64::MAX as u128) as u64)
+    };
     out.creation_unix = creation.checked_sub(MAC_TO_UNIX_SECONDS).filter(|&s| s > 0);
     Ok(())
 }
@@ -253,7 +260,7 @@ mod tests {
         assert_eq!(
             info,
             Mp4Info {
-                duration_ms: 5000,
+                duration_ms: Some(5000),
                 creation_unix: Some(1_609_459_200),
                 width: 1920,
                 height: 1080
@@ -265,9 +272,27 @@ mod tests {
     fn valid_v1_64bit() {
         let moov = [mvhd_v1(0, 1000, 12_345), bx(b"trak", &tkhd_v0(640, 480))].concat();
         let info = parse_moov(&moov).unwrap();
-        assert_eq!(info.duration_ms, 12_345);
+        assert_eq!(info.duration_ms, Some(12_345));
         assert_eq!(info.creation_unix, None, "creation 0 is unknown, not 1904");
         assert_eq!((info.width, info.height), (640, 480));
+    }
+
+    #[test]
+    fn zero_or_all_ones_duration_is_unknown_not_zero() {
+        let t = |m: Vec<u8>| parse_moov(&m).unwrap().duration_ms;
+        assert_eq!(
+            t(mvhd_v0(0, 1000, 0)),
+            None,
+            "fragmented file: mvhd duration 0"
+        );
+        assert_eq!(t(mvhd_v0(0, 1000, u32::MAX)), None);
+        assert_eq!(t(mvhd_v1(0, 1000, 0)), None);
+        assert_eq!(t(mvhd_v1(0, 1000, u64::MAX)), None);
+        assert_eq!(
+            t(mvhd_v0(0, 1000, 1)),
+            Some(1),
+            "a real 1 ms duration stays known"
+        );
     }
 
     #[test]
@@ -276,7 +301,7 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let p = dir.join("a.mp4");
         std::fs::write(&p, sample()).unwrap();
-        assert_eq!(read_file(&p).unwrap().duration_ms, 5000);
+        assert_eq!(read_file(&p).unwrap().duration_ms, Some(5000));
         std::fs::write(&p, b"not an mp4 at all, just text").unwrap();
         assert!(read_file(&p).is_err());
         std::fs::remove_dir_all(&dir).unwrap();
