@@ -237,3 +237,33 @@ Result: PASS for these five probes. Limits: not tested are registry access, name
 
 ### Gate status after Task 27
 Still **NOT PASSED**. Open: IS-1..IS-8 worker tests, RK-T01 media-library/background spike, B1 evaluation, first CI result, RD-S/RD-M confirmation, and the Reviewer's own gate decision.
+
+## 15. IS-1..IS-8 results (Task 28)
+
+Reviewer confirmation 2026-12-02: dataset for 01-A4 is **RD-S**. PR #1 merged into `main`; its CI passed. Work continues on branch `feature/phase-01-isolation-tests`.
+
+**Harness:** [`spikes/isolation`](../../spikes/isolation) (Rust, Windows). The worker runs in a Job Object (kill-on-close, active-process limit 1, 256 MiB per-process memory, 2 s per-process CPU) and in an AppContainer with no capabilities. It receives only one inherited handle (stdout pipe). It is a stand-in that does **not parse media**: each mode emulates well-behaved or hostile behaviour. Every hostile case is also run as an **unsandboxed or unlimited control**, so a pass cannot come from a broken test. Run: `cargo test --release --locked` in `spikes/isolation`; 8 of 8 passed, repeated 4 times with no flake (Windows 11, NTFS, one machine).
+
+| ID | Property | Result | Evidence |
+|---|---|---|---|
+| IS-1 | Separate OS process | **PASS** | Worker reports its own pid; it equals the child pid from `CreateProcess` and differs from the host pid |
+| IS-2 | No access to Catalog or object store | **PASS** | Sandboxed worker could not read the Catalog file, read a stored object, or write into the store. Control could do all three (bits 895 vs 513) |
+| IS-3 | Input read-only; private work dir | **PASS** | Input readable, not writable; work dir writable; no loopback network. Control could write input and reach the network |
+| IS-4 | Memory and CPU limits kill the worker | **PASS, with a latency caveat** | 1 GiB allocation killed under the 256 MiB limit; same worker without limits completed. CPU spin was killed by the 2 s CPU limit, observed after **7.7 s wall** in a parallel run, so the CPU limit is coarse. The wall timeout is the dependable bound |
+| IS-5 | Wall timeout; no child process | **PASS** | Hung worker killed at the 2 s timeout, within 8 s. Sandboxed `cmd.exe` spawn did not happen; control spawned it |
+| IS-6 | Bounded, validated output | **PASS** | 64 MiB flood ended as `OutputTooLarge` at the 64 KiB cap; non-JSON and an extra-key object were `InvalidOutput`; a valid object was accepted |
+| IS-7 | Failure becomes `unparseable`; files never lost | **PASS** | Batch of 5 with a crash, a hang and a garbage case: 2 parsed, 3 `unparseable` with reasons. Sources unchanged. Originals copied before parsing were all present |
+| IS-8 | Worker cannot modify the source folder | **PASS** | Sandboxed worker could not write, delete, rename or create in the source folder; bytes unchanged. Control could delete and create |
+
+Together with IS-9 (section 14), IS-1 to IS-9 all pass **for this stand-in worker on this machine**.
+
+**Findings and limits (not hidden):**
+1. A crashing worker (`abort`) was classified `TimedOut`, not `Crashed`, in IS-7: Windows crash handling held the process past the 2 s wall timeout. The outcome is still `unparseable` and safe, but the reason text is imprecise. Fix before product use (set the error mode in the worker, or report both).
+2. The CPU limit enforcement latency (above) means decoder CPU abuse is bounded mainly by the wall timeout.
+3. Tests use a stand-in worker. No real parser, no real malformed media, no fuzzing. Isolation is shown for a worker that behaves as a hostile process; it is not evidence that any particular parser is safe. Fuzzing remains a Phase 01 exit obligation.
+4. Not tested: registry, named pipes and other IPC, clipboard and window objects, Windows versions other than this one, and every non-Windows platform (each needs its own mechanism, still open).
+5. Same user, same machine: AppContainer plus the Job Object reduces blast radius. It is not claimed to withstand a kernel exploit or an administrator.
+6. The AppContainer profile and ACL grants are created per run through `icacls`; production would use the API and must clean up profiles.
+7. CI: the new job `isolation-spike` runs these tests on a hosted Windows runner. Whether hosted runners allow AppContainer is **unverified until that job runs**.
+
+**Gate effect:** gate item 3 (parser isolation) moves from "not run" to "IS-1..IS-9 pass on the stand-in worker, Windows only". Untrusted-media parsing stays disabled until the Reviewer confirms the gate and the B1 reader (if used) is evaluated inside this worker.
