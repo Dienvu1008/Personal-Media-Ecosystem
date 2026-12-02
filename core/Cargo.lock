@@ -147,7 +147,12 @@ name = "pme_catalog"
 version = "0.1.0"
 dependencies = [
  "rusqlite",
+ "sha2",
 ]
+
+[[package]]
+name = "pme_mp4"
+version = "0.1.0"
 
 [[package]]
 name = "pme_storage"

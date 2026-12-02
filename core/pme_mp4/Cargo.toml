@@ -1,0 +1,13 @@
+[package]
+name = "pme_mp4"
+version = "0.1.0"
+description = "Bounded pure-Rust MP4/MOV header reader (duration, creation time, display size). Runs only inside the sandbox worker."
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+
+[lints]
+workspace = true

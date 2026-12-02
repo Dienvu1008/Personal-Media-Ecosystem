@@ -13,6 +13,12 @@ pub enum Error {
         found: String,
         supported: SchemaVersion,
     },
+    /// The catalog is an older MINOR version. The writer upgrades it; a reader cannot.
+    NeedsMigration {
+        found: String,
+    },
+    /// An import commit that breaks a rule of the commit gate.
+    Invalid(&'static str),
     InvalidHash(String),
     EmptyComponents,
     SizeConflict {
@@ -44,6 +50,13 @@ impl std::fmt::Display for Error {
                     "catalog schema {found} is not supported (this software writes {supported})"
                 )
             }
+            Error::NeedsMigration { found } => {
+                write!(
+                    f,
+                    "catalog schema {found} must be upgraded by the writer first"
+                )
+            }
+            Error::Invalid(why) => write!(f, "invalid import commit: {why}"),
             Error::InvalidHash(h) => write!(f, "invalid content hash: {h:?}"),
             Error::EmptyComponents => write!(f, "an original needs at least one component"),
             Error::SizeConflict {
