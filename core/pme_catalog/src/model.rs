@@ -48,7 +48,14 @@ text_enum!(
 );
 text_enum!(
     /// Role of a member file inside a revision.
-    Role { Still => "still", Motion => "motion", Sidecar => "sidecar", Raw => "raw", Jpeg => "jpeg" }
+    Role {
+        Still => "still",
+        Motion => "motion",
+        Sidecar => "sidecar",
+        Raw => "raw",
+        Jpeg => "jpeg",
+        Video => "video",
+    }
 );
 text_enum!(
     /// Where a capture time came from, so the UI can label it honestly.

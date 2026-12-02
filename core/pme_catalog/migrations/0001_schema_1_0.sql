@@ -48,7 +48,7 @@ CREATE TABLE media_revision (
 CREATE TABLE media_component (
     revision_id   TEXT NOT NULL REFERENCES media_revision (revision_id),
     component_id  INTEGER NOT NULL CHECK (component_id >= 1),
-    role          TEXT NOT NULL CHECK (role IN ('still', 'motion', 'sidecar', 'raw', 'jpeg')),
+    role          TEXT NOT NULL CHECK (role IN ('still', 'motion', 'sidecar', 'raw', 'jpeg', 'video')),
     content_hash  TEXT NOT NULL REFERENCES stored_object (content_hash),
     original_name TEXT NOT NULL,
     PRIMARY KEY (revision_id, component_id)

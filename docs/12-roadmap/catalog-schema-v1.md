@@ -25,7 +25,7 @@
 | `replica` | One copy of a Stored_Object at one location | (`content_hash`, `location_ref`) | Starts MISSING; identity immutable; state changes only along `replica_transition`; HEALTHY needs a new verification time (INV-013) |
 | `replica_transition` | The allowed Replica transitions, twelve rows | (`from_state`, `to_state`) | Fixed: insert, update and delete are refused |
 
-Vocabularies: Protection_Tier `Standard | Important | Critical`; Privacy_Class `Normal | Hidden | Vault`; lifecycle `Ingesting | Active | Trashed | Quarantined | Purged`; Provenance_Status `camera-original | edited-or-exported-source | unknown`; component role `still | motion | sidecar | raw | jpeg`; capture time source `container | exif | file-time`; Replica state: the nine states of the replication document.
+Vocabularies: Protection_Tier `Standard | Important | Critical`; Privacy_Class `Normal | Hidden | Vault`; lifecycle `Ingesting | Active | Trashed | Quarantined | Purged`; Provenance_Status `camera-original | edited-or-exported-source | unknown`; component role `still | motion | sidecar | raw | jpeg | video`; capture time source `container | exif | file-time`; Replica state: the nine states of the replication document.
 
 ## 2. Rules
 
@@ -42,6 +42,7 @@ Vocabularies: Protection_Tier `Standard | Important | Critical`; Privacy_Class `
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-12-02 | First schema. Tables and rules above. No migration from an earlier version exists |
+| 1.0 (amended) | 2026-12-02 | Component role ideo added by Reviewer decision (standalone video files). Applied **in place** to 1.0 and not as 1.1, because no catalog with real data had been created: 1.0 existed only in test scratch databases, and changing a CHECK list in SQLite needs a table rebuild that a MINOR migration would have to carry for no benefit. If any 1.0 catalog without ideo exists on someone's machine, it is still opened as 1.0 but its media_component CHECK refuses the ideo role. The writer would then fail an insert, and no data would be lost. Recreate such a catalog; there is none in the Reviewer's environment to the best of this record |
 
 A change to a table or rule adds a row here and a new numbered file in `migrations/`. A MINOR change must be readable by software that knows the MAJOR. A change that older software could misread is a MAJOR change.
 
@@ -68,7 +69,7 @@ A change to a table or rule adds a row here and a new numbered file in `migratio
 
 ## 5. Assumptions and limits
 
-1. **Standalone video role.** The domain model lists component roles `still, motion, sidecar, raw, jpeg` and no video role. The importer (25.H) must pick a role for a standalone video. `motion` is the nearest existing value. This is an open decision for the Reviewer, not made here.
+1. **Standalone video role.** Decided by the Reviewer on 2026-12-02: role `video`. `motion` remains for the video part of a still-and-motion pair, which Phase 01 does not pair.
 2. **Media_Source is not in 25.F.** The domain model records a Media_Source for every Original. Task 25.F names four entities and does not name it, so it is left to 25.H, where discovery happens. Adding it is a MINOR change.
 3. **Audit log is not in 25.F.** The audit event belongs to the import pipeline (25.H). T-AU1 is not covered here.
 4. **Pairing outcome is not stored.** Phase 01 has no pairing rule (Live Photo, RAW and JPEG pairing). Equal hashes never merge, and sidecars stay unattached. Adding the field later is a MINOR change.

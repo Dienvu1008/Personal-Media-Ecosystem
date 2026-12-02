@@ -333,6 +333,32 @@ fn every_vocabulary_value_round_trips_and_unknown_values_are_rejected() {
     );
 }
 
+#[test]
+fn a_standalone_video_is_committed_with_the_video_role() {
+    let d = Dir::new();
+    let mut w = CatalogWriter::open(&d.db()).unwrap();
+    let mut o = one(5, "MOV_0001.mp4");
+    o.components[0].role = Role::Video;
+    let c = w.commit_original(&o).unwrap();
+    assert_eq!(
+        w.get_asset(&c.asset_id).unwrap().unwrap().components[0].1,
+        Role::Video
+    );
+    assert_eq!(Role::parse("video"), Some(Role::Video));
+    assert_eq!(Role::parse("movie"), None);
+    let r = raw(&d.db());
+    let bad = format!(
+        "UPDATE media_component SET role = 'movie' WHERE revision_id = '{}'",
+        c.revision_id
+    );
+    assert!(r.execute(&bad, []).is_err());
+    let ins = "INSERT INTO media_component(revision_id, component_id, role, content_hash, original_name) VALUES (?1, 9, 'movie', ?2, 'x')";
+    assert!(
+        r.execute(ins, [&c.revision_id, h(5).as_str()]).is_err(),
+        "unknown role accepted"
+    );
+}
+
 /// INV-001 / ADR-008 defence in depth: no SQL path changes or removes an Original's records.
 #[test]
 fn originals_cannot_be_changed_or_removed() {
