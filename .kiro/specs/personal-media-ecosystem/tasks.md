@@ -457,6 +457,25 @@ Task order follows the design's Phase 00 document production order and the appro
   - [x] 21.20 Synchronize the reports, change register and decision register
     - Update the remediation plan, the change register, `consistency-review.md` and `final-report.md` to one repository state. Overall status stays NOT READY unless every mandatory condition is met
     - _Requirements: 24.4, 24.5, 24.6, 25.4_
+- [x] 22. Pragmatic Phase 01 readiness reassessment and transition plan (authorized by the Reviewer on 2026-11-30; produces docs/10-validation/phase-01-pragmatic-readiness.md; no normative changes without approval)
+  - Reassess the Blueprint against the actual Phase 01 scope (roadmap section 5.2), build the dependency map, triage the open decisions, High risks, assumption families and acceptance checks into dispositions A to F, prepare the RD-05 and O-2 decision packet, define the minimum sufficient Phase 01 architecture, the four validation levels, a new narrow Phase 01 entry gate with traceability to the existing 128-check register, and the first implementation vertical slice with stop conditions. Do not resolve RD-05, accept risks, adopt ADRs or start implementation
+    - _Requirements: 19.1, 19.2, 19.11, 24.1, 24.6, 25.4_
+
+- [x] 23. Final consistency review of the pragmatic Phase 01 readiness proposal (authorized by the Reviewer on 2026-11-30; targeted corrections only)
+  - Reconcile decision counts, risk terminology, J-08/R24.6 normative authority, the 41 non-PASS checks, the ADR-007/008 status ambiguity, repository state and document integrity of `docs/10-validation/phase-01-pragmatic-readiness.md`. Version 0.1.1 if corrected. No new remediation plan, no architecture expansion, no implementation
+    - _Requirements: 24.1, 24.6, 25.2, 25.4_
+- [ ] 25. Phase 01 Activation and First Vertical Slice (authorized by the Reviewer via Task 25 mission statement on 2026-11-30)
+  - [x] 25.A Record Reviewer decisions (D-10, D-09/RK-T01..C03, ADR working-model constraints, hygiene D-20b/D-20)
+  - [x] 25.B Hygiene cleanup (D-20b stray file removed, D-20 __pycache__ removed)
+  - [x] 25.C Prepare ADR-002 Policy A vs B comparison and STOP for Reviewer decision (comparison written; Reviewer choice still outstanding)
+  - [ ] 25.D Platform capability spike (filesystem and Rust binding parts done on Windows desktop, S1 to S5 pass; media-library access, background execution and non-Windows targets not tested)
+  - [x] 25.E RK-S05 parser isolation design before import path is written (design written in phase-01-design.md; tests IS-1..IS-8 not yet run)
+  - [ ] 25.F Implement catalog core (Media_Asset, Media_Revision, Stored_Object, Replica; SQLite schema v1; single writer; schema_version constant)
+  - [ ] 25.G Implement local storage driver (content-addressed write-once object store behind ADR-024 port; derived-content separation)
+  - [ ] 25.H Implement import pipeline (folder discovery, file type validation, metadata extraction, ingest gate, tier assignment, audit event)
+  - [ ] 25.I Implement browse read models (timeline projection, thumbnail cache; non-writer; posture display)
+  - [ ] 25.J Execute tests 01-A1 to 01-A5 and document results
+  - [ ] 25.K Phase 01 exit assessment
 ## Notes
 
 - Tasks marked with `*` are optional document, schema or calculation checks and can be skipped for a faster first pass.
@@ -522,10 +541,23 @@ Task order follows the design's Phase 00 document production order and the appro
     { "id": 49, "tasks": ["21.12", "21.13"] },
     { "id": 50, "tasks": ["21.14", "21.15", "21.16", "21.17", "21.18"] },
     { "id": 51, "tasks": ["21.19"] },
-    { "id": 52, "tasks": ["21.20"] }
+    { "id": 52, "tasks": ["21.20"] },
+    { "id": 53, "tasks": ["22"] },
+    { "id": 54, "tasks": ["23"] },
+    { "id": 55, "tasks": ["25.A","25.B","25.C"] },
+    { "id": 56, "tasks": ["25.D","25.E"] },
+    { "id": 57, "tasks": ["25.F","25.G"] },
+    { "id": 58, "tasks": ["25.H","25.I"] },
+    { "id": 59, "tasks": ["25.J","25.K"] }
   ]
 }
 ```
+
+
+
+
+
+
 
 
 

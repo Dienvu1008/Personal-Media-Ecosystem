@@ -1,0 +1,53 @@
+name: ci
+
+# Baseline CI for the Phase 01 branch. Runs on pushes to the Phase 01 feature branch and on
+# pull requests into main. Least privilege: read-only token, no secrets, no privileged triggers.
+on:
+  push:
+    branches: [feature/phase-01-local-media-foundation]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docs-integrity:
+    name: Documentation integrity
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # actions/checkout v4.3.1, pinned to the full commit SHA of the release tag
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - name: Check relative links, headers and invariant identifiers
+        run: python3 tools/check_docs.py
+
+  rust-core-spike:
+    name: Rust core spike (format, lint, build, test)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: spikes/rust-binding/core
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - name: Toolchain versions
+        run: |
+          rustc --version
+          cargo --version
+      - name: Format
+        run: cargo fmt --check
+      - name: Lint
+        run: cargo clippy --release --all-targets --locked -- -D warnings
+      - name: Build
+        run: cargo build --release --locked
+      - name: Tests
+        run: cargo test --release --locked

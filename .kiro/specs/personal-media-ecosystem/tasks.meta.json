@@ -1890,6 +1890,23 @@
         "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
         "timestamp": 1796090522688
       }
+    ],
+    "22. Pragmatic Phase 01 readiness reassessment and transition plan (authorized by the Reviewer on 2026-11-30; produces docs/10-validation/phase-01-pragmatic-readiness.md; no normative changes without approval)": [
+      {
+        "executionId": "336bd35d-5bb7-46be-9e4d-aba4241f593a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796107607432
+      },
+      {
+        "executionId": "336bd35d-5bb7-46be-9e4d-aba4241f593a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796107614303
+      },
+      {
+        "executionId": "336bd35d-5bb7-46be-9e4d-aba4241f593a",
+        "chatSessionId": "sess_aa767ef8-d1b8-4b86-9d7f-790ee3c82ac5",
+        "timestamp": 1796112503938
+      }
     ]
   }
 }
