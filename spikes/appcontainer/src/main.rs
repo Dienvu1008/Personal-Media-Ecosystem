@@ -238,7 +238,12 @@ fn main() {
     ];
 
     // Control: same worker, no sandbox.
-    let control = Command::new(&exe).args(&wargs[..]).status().unwrap().code().unwrap();
+    let control = Command::new(&exe)
+        .args(&wargs[..])
+        .status()
+        .unwrap()
+        .code()
+        .unwrap();
     println!("control (unsandboxed): {}", describe(control));
     let _ = fs::remove_file(secret.join("worker-wrote.txt"));
     let _ = fs::remove_file(granted.join("worker-wrote.txt"));
@@ -254,8 +259,16 @@ fn main() {
         };
         let sid_grant = format!("*{}", c.sid_string);
         // The container may execute the worker and read (not write) the granted input only.
-        icacls(&[tool.to_str().unwrap(), "/grant", &format!("{sid_grant}:(OI)(CI)(RX)")]);
-        icacls(&[granted.to_str().unwrap(), "/grant", &format!("{sid_grant}:(OI)(CI)(R)")]);
+        icacls(&[
+            tool.to_str().unwrap(),
+            "/grant",
+            &format!("{sid_grant}:(OI)(CI)(RX)"),
+        ]);
+        icacls(&[
+            granted.to_str().unwrap(),
+            "/grant",
+            &format!("{sid_grant}:(OI)(CI)(R)"),
+        ]);
         let code = c.run(&exe, &wargs).expect("launch") as i32;
         println!("appcontainer, no capabilities: {}", describe(code));
         let leaked = secret.join("worker-wrote.txt").exists();

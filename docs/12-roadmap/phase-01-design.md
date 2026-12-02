@@ -1,4 +1,4 @@
-﻿# Phase 01 Design Constraints, Parser Isolation and Test Designs
+# Phase 01 Design Constraints, Parser Isolation and Test Designs
 
 | Field | Value |
 |---|---|
@@ -237,3 +237,203 @@ Result: PASS for these five probes. Limits: not tested are registry access, name
 
 ### Gate status after Task 27
 Still **NOT PASSED**. Open: IS-1..IS-8 worker tests, RK-T01 media-library/background spike, B1 evaluation, first CI result, RD-S/RD-M confirmation, and the Reviewer's own gate decision.
+
+## 15. IS-1..IS-8 results (Task 28)
+
+Reviewer confirmation 2026-12-02: dataset for 01-A4 is **RD-S**. PR #1 merged into `main`; its CI passed. Work continues on branch `feature/phase-01-isolation-tests`.
+
+**Harness:** [`spikes/isolation`](../../spikes/isolation) (Rust, Windows). The worker runs in a Job Object (kill-on-close, active-process limit 1, 256 MiB per-process memory, 2 s per-process CPU) and in an AppContainer with no capabilities. It receives only one inherited handle (stdout pipe). It is a stand-in that does **not parse media**: each mode emulates well-behaved or hostile behaviour. Every hostile case is also run as an **unsandboxed or unlimited control**, so a pass cannot come from a broken test. Run: `cargo test --release --locked` in `spikes/isolation`; 8 of 8 passed, repeated 4 times with no flake (Windows 11, NTFS, one machine).
+
+| ID | Property | Result | Evidence |
+|---|---|---|---|
+| IS-1 | Separate OS process | **PASS** | Worker reports its own pid; it equals the child pid from `CreateProcess` and differs from the host pid |
+| IS-2 | No access to Catalog or object store | **PASS** | Sandboxed worker could not read the Catalog file, read a stored object, or write into the store. Control could do all three (bits 895 vs 513) |
+| IS-3 | Input read-only; private work dir | **PASS** | Input readable, not writable; work dir writable; no loopback network. Control could write input and reach the network |
+| IS-4 | Memory and CPU limits kill the worker | **PASS, with a latency caveat** | 1 GiB allocation killed under the 256 MiB limit; same worker without limits completed. CPU spin was killed by the 2 s CPU limit, observed after **7.7 s wall** in a parallel run, so the CPU limit is coarse. The wall timeout is the dependable bound |
+| IS-5 | Wall timeout; no child process | **PASS** | Hung worker killed at the 2 s timeout, within 8 s. Sandboxed `cmd.exe` spawn did not happen; control spawned it |
+| IS-6 | Bounded, validated output | **PASS** | 64 MiB flood ended as `OutputTooLarge` at the 64 KiB cap; non-JSON and an extra-key object were `InvalidOutput`; a valid object was accepted |
+| IS-7 | Failure becomes `unparseable`; files never lost | **PASS** | Batch of 5 with a crash, a hang and a garbage case: 2 parsed, 3 `unparseable` with reasons. Sources unchanged. Originals copied before parsing were all present |
+| IS-8 | Worker cannot modify the source folder | **PASS** | Sandboxed worker could not write, delete, rename or create in the source folder; bytes unchanged. Control could delete and create |
+
+Together with IS-9 (section 14), IS-1 to IS-9 all pass **for this stand-in worker on this machine**.
+
+**Findings and limits (not hidden):**
+1. A crashing worker (`abort`) was classified `TimedOut`, not `Crashed`, in IS-7: Windows crash handling held the process past the 2 s wall timeout. The outcome is still `unparseable` and safe, but the reason text is imprecise. Fix before product use (set the error mode in the worker, or report both).
+2. The CPU limit enforcement latency (above) means decoder CPU abuse is bounded mainly by the wall timeout.
+3. Tests use a stand-in worker. No real parser, no real malformed media, no fuzzing. Isolation is shown for a worker that behaves as a hostile process; it is not evidence that any particular parser is safe. Fuzzing remains a Phase 01 exit obligation.
+4. Not tested: registry, named pipes and other IPC, clipboard and window objects, Windows versions other than this one, and every non-Windows platform (each needs its own mechanism, still open).
+5. Same user, same machine: AppContainer plus the Job Object reduces blast radius. It is not claimed to withstand a kernel exploit or an administrator.
+6. The AppContainer profile and ACL grants are created per run through `icacls`; production would use the API and must clean up profiles.
+7. CI: the new job `isolation-spike` runs these tests on a hosted Windows runner. Whether hosted runners allow AppContainer is **unverified until that job runs**.
+
+**Gate effect:** gate item 3 (parser isolation) moves from "not run" to "IS-1..IS-9 pass on the stand-in worker, Windows only". Untrusted-media parsing stays disabled until the Reviewer confirms the gate and the B1 reader (if used) is evaluated inside this worker.
+
+**CI evidence for section 15:** GitHub Actions run 4 on `feature/phase-01-isolation-tests` (commit `f23d739`) finished with conclusion `success`, which includes the `isolation-spike` job. So AppContainer creation and IS-1..IS-9 also work on a GitHub-hosted Windows runner. This was read from the public run metadata; per-job logs were not inspected.
+
+## 16. RK-T01 remainder: media access and background execution (Task 28)
+
+Tests: [`rk_t01_test.dart`](../../spikes/rust-binding/pme_frb_app/integration_test/rk_t01_test.dart), run with `flutter test integration_test/rk_t01_test.dart -d windows` (debug build, Windows 11, one machine).
+
+| ID | Property | Result | Evidence |
+|---|---|---|---|
+| R1 | Long Rust work does not block the Dart event loop | **PASS (Windows)** | A 10 ms Dart timer had a worst gap of 40 ms during a 300 MB SHA-256 in Rust (5.6 s, debug build). The idle baseline gap was 65 ms. Threshold used: under 100 ms |
+| R2 | Rust reads user media files without any permission prompt | **PASS (Windows, partial)** | Read-only hash of 5 files from `%USERPROFILE%\Pictures` worked; modified times unchanged. Desktop files need no OS grant, so this says nothing about mobile |
+
+**Not tested, so RK-T01 stays open for these:**
+1. Android scoped storage and `MediaStore` access, and iOS PhotoKit and permission flows. No Android SDK or device is on this machine, and iOS needs macOS.
+2. Background execution when the app is minimized, suspended or killed (Android foreground services and doze, iOS background limits). On desktop, the process was not minimized during R1.
+3. Linux and macOS desktop builds.
+4. A release build under load. R1 ran a debug build.
+
+**Consequence:** the Rust-in-Flutter binding is shown to work for desktop Windows. The mobile risk (RK-T01) is **not retired**. Phase 01 is scoped to a single Device and a first platform; if that platform is Windows desktop, the remaining items do not block Phase 01 itself, but they block any statement that the Flutter/Rust choice works on mobile. This is a Reviewer scoping decision.
+
+## 17. B1 evaluation: pure-Rust MP4/MOV header reader (Task 28)
+
+Code: [`spikes/isolation/src/mp4.rs`](../../spikes/isolation/src/mp4.rs). A hand-written reader of about 150 lines with **no new dependency**. It reads `moov` > `mvhd` (duration, timescale, creation time) and `moov` > `trak` > `tkhd` (width, height). It never reads `mdat`, decodes nothing, and produces no preview frame.
+
+Bounds: `moov` is capped at 16 MiB; at most 10,000 boxes; nesting depth 6; every box size is checked against the bytes remaining; timescale 0 is rejected; creation time 0 is reported as unknown, not 1904.
+
+| Check | Result |
+|---|---|
+| Valid version 0 and version 1 (64-bit) headers, `moov` after `mdat` | **PASS** (duration, creation time, dimensions as expected) |
+| Malformed input: empty, size below header, overrun, nesting bomb, 20,000-box bomb, timescale 0 | **PASS** (all return `Err`, none panic or hang) |
+| Mutation smoke test: 300,000 deterministic random mutants of a valid `moov` | **PASS**: no panic, no hang, 35 ms total; 97,249 accepted, 202,751 rejected |
+| Runs inside the isolated worker (Job Object plus AppContainer): valid file parsed; file whose `moov` claims 4 GB rejected with the reader's error exit and no allocation | **PASS** |
+
+**Limits (not hidden):**
+1. All inputs are **synthetic**. This machine has no real MP4 or MOV files (the `.mp4` files found on disk are text reference files from an FFmpeg source tree). Real-world compatibility (fragmented MP4, `edts`, 64-bit `co64`, QuickTime variants, files from phones and cameras) is **untested**.
+2. The mutation test is a smoke test, not a fuzzing campaign. A coverage-guided fuzzer (for example `cargo-fuzz`) has not been run. Fuzzing stays a Phase 01 exit obligation (RK-S05).
+3. Capture time is the container `mvhd` creation time, which many devices set to upload or encode time. It must be labelled "from container" and must not outrank EXIF-style capture dates without a rule.
+4. Worker output currently reuses the stand-in schema (`size`, `magic`); a real schema for video metadata is not defined.
+5. No poster frame. Videos still show a placeholder.
+6. Hand-written parsing code is code the project must maintain. A crate (for example an MP4 parsing crate) was **not** evaluated; adding one is a separate approval.
+
+**Assessment:** B1 is feasible and small, and the bounded design behaved correctly on all synthetic and mutated input. It is **not yet validated on real files**. Recommendation: accept B1 for Phase 01 only after (a) a set of real sample files from the Reviewer's own devices is run through it read-only, and (b) a fuzzing run is recorded. Until then video metadata stays disabled and videos show the placeholder.
+
+## 18. Entry-gate status after Task 28 (not declared passed)
+
+| Gate element | Status |
+|---|---|
+| 01-A4 target and dataset | Thresholds provisional and approved; dataset **RD-S confirmed**. Benchmark itself not run (no importer exists) |
+| Parser isolation IS-1..IS-9 | **PASS** on a stand-in worker, Windows, local and hosted CI. No real parser, no fuzzing |
+| RK-T01 binding spike | Desktop Windows PASS. **Mobile access and background execution untested** |
+| Video B1 | Feasible; synthetic-only evidence. Needs real samples and a fuzz run |
+| Byte-only import before isolation | Approved ("Ok"); not yet implemented |
+| Housekeeping | Baseline merged to `main`; CI green |
+| Reviewer confirmation of the gate | **Not given.** Gate remains **NOT PASSED** until the Reviewer confirms |
+
+## 19. Task 29: Reviewer scope decisions and B1 run on real files
+
+### Reviewer decisions recorded (2026-12-02)
+
+| Topic | Decision | Effect |
+|---|---|---|
+| Phase 01 platform scope | **Windows desktop only** | Mobile (Android, iOS), Linux, macOS and background execution while minimized do **not** block the Phase 01 Entry Gate. They are conditions for later phases. RK-T01 mobile items in section 16 are re-scoped, not closed |
+| Real video files | Use files under the Reviewer's own media folder | B1 run read-only on them (below) |
+| Coverage-guided fuzzing (`cargo-fuzz`) | **Not required now** | The 300,000-mutant smoke test is accepted for the Entry Gate. Deep fuzzing is reconsidered at Phase 01 exit (RK-S05 obligation unchanged) |
+| Entry Gate | **NOT PASSED** until the Reviewer confirms after this report | Milestone 25.F onward stays forbidden |
+
+### B1 on real files (read-only)
+
+Tool: [`spikes/isolation/examples/scan.rs`](../../spikes/isolation/examples/scan.rs), which calls the same `mp4::read_file` used in the worker. It opened files read-only, read only `moov`, and wrote a CSV outside the repository. The CSV holds private paths and is **not committed**; only aggregates appear here. The scan ran in-process (not inside the AppContainer worker), because it is a measurement of the reader, not of the isolation.
+
+Corpus: 536 files with extension `.mp4`, `.mov`, `.m4v` or `.3gp` found recursively under the Reviewer's media folder. Counts: 475 `.mp4`, 24 `.mov`, 37 `.3gp`, 0 `.m4v`. The largest file is 10.6 GB. Brands seen: `mp42` 353, `isom` 117, `3gp5` 36, `qt` 6, `iso5` 3, `3gp4` 1, no `ftyp` box 20 (19 start with a QuickTime `pnot` atom and parsed; 1 is the fragment in E1).
+
+| Measure | Result |
+|---|---|
+| Files parsed | **535 of 536** (99.8%) |
+| Source files changed (size or modified time, before vs after) | **0** of 536. Last-access time was not checked |
+| Read time per file (moov only, local disk) | p50 23.7 ms, p95 126.9 ms, max 755 ms |
+| Independent cross-check of duration against Windows Shell properties, 45 sampled files (15 each of `.mp4`, `.mov`, `.3gp`) | **45 of 45 within 1 s** (the Shell shows whole seconds) |
+| Cross-check of width and height against Windows Shell, 45 sampled files that had dimensions | **38 of 45 equal**, 7 differ (explained below) |
+
+### Edge cases found
+
+| # | Finding | Count | Consequence |
+|---|---|---|---|
+| E1 | One file begins with a `moof` box and has no `moov`: a fragment-only segment of 104 KB. Rejected as `NoMoov` | 1 | Correct rejection. Such a file stays an Original with placeholder metadata |
+| E2 | Files with no `ftyp` box, starting with a QuickTime `pnot` atom. All parsed correctly | 19 | The reader must not require `ftyp`. It does not |
+| E3 | `mvhd` duration is 0 in fragmented files (brands `isom`/`iso5`, about 100 KB each). The reader reports duration 0 | 10 | **Fixed in Task 30** (commit below): the reader now returns `None` (unknown) for a stored duration of 0 or the all-ones value. Real duration for fragmented files needs `mehd` or `sidx`, not implemented |
+| E4 | No usable `tkhd` dimensions (width 0) | 16 | Probably audio-only or fragmented files. The cause was not verified per file. Display no dimensions |
+| E5 | Creation time stored as 0 or before 1970, reported as unknown | 54 (about 10%) | Capture date from the container is missing for about one file in ten. File time must remain the fallback and stay labelled |
+| E6 | Creation times found range from 2007 to 2021 | - | No future or implausible values seen. A sanity range check is still advisable |
+| E7 | `tkhd` width and height are **display** size. They differ from the **coded** size shown by Windows in 7 of 45 samples (for example non-square pixels: 765 vs 718 wide; 1080 vs 1088 high from a clean-aperture crop) | 7 of 45 | Not a parsing error, but "dimensions" must be defined as display size, or the sample entry must be read for coded size |
+| E8 | The `tkhd` rotation matrix is not read, so portrait phone videos would report unrotated dimensions. No file in this corpus was checked for rotation | unknown | Untested. Add matrix handling before showing orientation |
+
+### Limits of this evidence
+1. One user's collection on one machine; mostly movies, TV episodes, camcorder clips and old phone clips. No sample from current phone cameras was singled out.
+2. The duration cross-check uses Windows Shell as the oracle, which is itself a media parser, and it covers 45 of 535 files. The width and height check covers the 45 files that had dimensions.
+3. `.mkv`, `.webm`, `.avi`, `.mpg`, `.flv` and `.vob` files exist in the same folder (hundreds of GB) and are **out of B1 scope**; they would get the placeholder.
+4. This run did not test hostile input from real files. Hostile input stays covered by the unit and mutation tests only.
+5. No video was opened for playback or decoding.
+
+### Assessment after real files
+B1 reads metadata for 99.8% of this collection quickly (p95 127 ms, no source file touched) and agrees with Windows on duration for every sampled file. It is fit for Phase 01 on these terms:
+1. Fix E3 before use: duration 0 from a fragmented file is reported as unknown.
+2. Define dimensions as display size (E7), or defer dimensions to a later phase. Orientation (E8) is not claimed.
+3. Container creation time is optional and labelled "from container" (E5).
+4. Non-MP4-family containers and fragment-only files get the placeholder.
+
+## 20. Entry-gate status after Task 29 (not declared passed)
+
+| Gate element | Status |
+|---|---|
+| Platform scope | **Decided: Windows desktop only.** Mobile items are no longer gate blockers |
+| 01-A4 | Dataset RD-S, thresholds provisional. Benchmark not run (no importer yet) |
+| Parser isolation IS-1..IS-9 | PASS on stand-in worker; local and CI |
+| RK-T01 | Windows desktop PASS (R1, R2). Mobile and background re-scoped to later phases |
+| B1 video metadata | Evaluated on 536 real files. Three small fixes listed above, none started |
+| Fuzzing | Smoke test accepted for the gate; deep fuzzing at Phase 01 exit |
+| Byte-only import | Approved, not implemented |
+| Reviewer confirmation | **Pending.** Gate remains NOT PASSED |
+
+## 21. Entry Gate decision: CONDITIONAL PASS (Task 30)
+
+**Reviewer decision, 2026-12-02: Conditional PASS** for the Phase 01 Entry Gate. Basis: IS-1..IS-9 pass on Windows desktop and in CI; RK-T01 passes for the agreed Windows-desktop scope; B1 was checked on 536 real files with 535 parsed and no source file changed.
+
+This decision is **not** "Gate fully cleared". The agent may not start milestone 25.F (catalog core) until the Reviewer says exactly: "Gate fully cleared, proceed to 25.F". The Reviewer opens and merges the pull request first.
+
+### Conditions
+
+| # | Condition | Status |
+|---|---|---|
+| C1 | Fix E3: a `mvhd` duration of 0 returns unknown (`None`), never 0 | **Done.** `Mp4Info.duration_ms` is now `Option<u64>`. 0 and the all-ones values give `None`. New test `zero_or_all_ones_duration_is_unknown_not_zero`. Re-scan of the same 536 files: 535 parsed, 10 now report "duration unknown" (before: 10 reported as 0), 0 source files changed. The worker marks them `-dur-unknown` in its stand-in output |
+| C2 | Record residual risks (below) | **Done** |
+| C3 | E1, E2, E4, E5, E7, E8 accepted as known limitations at this stage | **Recorded** below |
+| C4 | B1 may not be used in the product path until C1 and C2 are met | C1 and C2 are met. B1 still runs only inside the isolated worker |
+
+Verification of C1: `cargo clippy -D warnings` clean; `cargo test --release --locked` in `spikes/isolation` passes (6 unit tests including the new one, 9 integration tests). CI for this commit has not been run at the time of writing.
+
+### Known limitations accepted (E1, E2, E4, E5, E7, E8)
+
+| ID | Limitation | Product behaviour |
+|---|---|---|
+| E1 | Fragment-only MP4 segments have no `moov` and are rejected | Original kept; placeholder; no metadata |
+| E2 | Files without `ftyp` (QuickTime `pnot` first) are accepted | None needed; the reader does not require `ftyp` |
+| E4 | Some files give no dimensions; cause unverified per file | No dimensions shown |
+| E5 | About 10% of files carry no creation time | Fall back to file time, labelled "from file time" |
+| E7 | `tkhd` gives display size; Windows shows coded size | Dimensions are defined as display size, or not shown |
+| E8 | Rotation matrix not read | Orientation is not claimed; portrait phone video may show unrotated dimensions |
+
+### Residual risks (open, none accepted by the agent)
+
+| # | Residual risk | Why it remains | Owner and timing |
+|---|---|---|---|
+| RR-1 | Deep fuzzing deferred. Only a 300,000-mutant smoke test exists. A parser flaw could survive | Reviewer deferred `cargo-fuzz` to Phase 01 exit | Reviewer decision at Phase 01 exit (RK-S05) |
+| RR-2 | Isolation was proven with a stand-in worker, not with the real B1 reader under hostile real-world files | Only the synthetic hostile file was run inside the worker | Run B1 inside the worker on the real corpus once the import path exists |
+| RR-3 | Isolation is Windows-only (AppContainer plus Job Object), same user, not a defence against kernel exploits or an administrator | By design and by scope | Later phases for other platforms |
+| RR-4 | CPU limit enforcement is slow (7.7 s observed against a 2 s limit); the wall timeout is the dependable bound | Measured in IS-4 | Keep the wall timeout in product code |
+| RR-5 | A crashing worker is classified as timed out; the failure reason text is imprecise | Windows crash handling delays exit past the timeout | Improve the worker error mode before product use |
+| RR-6 | Rotation matrix not read (E8) | Not implemented | Add before showing orientation |
+| RR-7 | Display size versus coded size (E7) | Different definitions | Define in the metadata contract |
+| RR-8 | Fragmented MP4 duration unknown (E3, now reported as unknown) | `mehd` and `sidx` not read | Optional later improvement |
+| RR-9 | Container creation time may reflect upload or encode time, and about 10% have none | Device behaviour | Label "from container"; never override better capture dates without a rule |
+| RR-10 | B1 evidence comes from one collection on one machine and 45 cross-checked samples | Limited corpus | Re-check when more sample sets exist |
+| RR-11 | Hand-written parser code must be maintained | No crate evaluated | Review at Phase 01 exit |
+| RR-12 | Mobile, Linux, macOS and background execution untested | Out of Phase 01 scope by Reviewer decision | Conditions for later phases |
+| RR-13 | 01-A4 benchmark not run; thresholds are provisional | No importer yet | Run at the vertical slice, with RD-S |
+| RR-14 | Windows-hosted CI runner behaviour for AppContainer was observed once | One CI run | Watch for regressions |
+| RR-15 | Build flake: one release build failed in cargokit and passed on retry | Cause undiagnosed | CI should retry once; diagnose if it recurs |
+
+### Gate status
+**CONDITIONAL PASS.** Conditions C1 and C2 are done. Pending: Reviewer merges the pull request, then states "Gate fully cleared, proceed to 25.F". Nothing in 25.F or later has been started.
