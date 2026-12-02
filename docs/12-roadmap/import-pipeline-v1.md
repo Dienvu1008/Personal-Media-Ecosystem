@@ -1,0 +1,39 @@
+# Import pipeline (Phase 01, task 25.H)
+
+| Field | Value |
+|---|---|
+| Title | Import pipeline (Phase 01, task 25.H) |
+| Status | Draft |
+| Version | 0.1.0 |
+| Last updated | 2026-12-02 |
+| Linked requirements | [R19](../../.kiro/specs/personal-media-ecosystem/requirements.md) (19.1, 19.2, 19.11), [R13](../../.kiro/specs/personal-media-ecosystem/requirements.md) (13.7), [R9](../../.kiro/specs/personal-media-ecosystem/requirements.md) (9.3, 9.4), [R25](../../.kiro/specs/personal-media-ecosystem/requirements.md) (25.2, 25.4) |
+| ADR status | ADR-001, ADR-002, ADR-006, ADR-007 and ADR-008 remain Proposed; working-model constraints only. ADR-024 Accepted |
+| Scope | Windows desktop, one Device, one NTFS volume, Mode A. Code in `core/pme_import`, `core/pme_sandbox`, `core/pme_mp4` |
+| Related | [phase-01-design.md](./phase-01-design.md) sections 3 to 6, 14 to 21, [catalog-schema-v1.md](./catalog-schema-v1.md), [storage-driver-v1.md](./storage-driver-v1.md) |
+
+## 1. Design decisions (written before the implementation was finished)
+
+| # | Decision | Reason | Alternative not taken |
+|---|---|---|---|
+| H1 | **Per-file flow:** discover, classify, skip-check, Put into the Original store, extract metadata in the sandbox worker, then one Catalog transaction (commit gate), then the next file. Sequential in Phase 01 | Simple to reason about and to crash-test. 01-A4 will show whether parallelism is needed | A parallel pipeline now (premature) |
+| H2 | **Classification** by extension into photo, video, sidecar (`xmp`, `aae`) or not media, plus a magic-byte check that only decides whether metadata extraction is attempted. A media file whose bytes do not match its extension is **still preserved** and flagged `unsupported`. Files that are not media (documents, code, archives) are **skipped and reported**, never copied | INV-001 and R13.7: an unsupported media file still keeps its Original. A folder import should not swallow a source tree | Reject mismatching files (data left behind); import every file (library fills with junk) |
+| H3 | **Roles:** `jpg/jpeg` give `jpeg`; raw camera extensions give `raw`; other photos give `still`; videos give `video`; sidecars give `sidecar`. Sidecars become their own unattached assets (T-ID3). **Tier:** every new asset gets `Standard` in Phase 01 | Sidecar attachment and pairing rules do not exist yet (no merge, INV-012). A single unreplicated copy meets no tier minimum, so the tier is a label and the posture display says "below minimum" | Guessing pairings; inventing a tier policy |
+| H4 | **Identity and re-import.** Each file creates a new asset. Re-running: a file whose (source key, size, modified time) is already recorded is skipped without reading; otherwise it is hashed, and skipped if (source key, hash) is already recorded. Equal bytes at a **different** path create a **new** asset (INV-012). Changed bytes at the **same** path create a new asset under the new hash; the old one stays | Idempotent re-import without merging by hash. The size and time shortcut can miss a file changed without altering both, so `deep_check` hashes everything | Merge by hash (forbidden); overwrite on change (forbidden) |
+| H5 | **Catalog schema 1.1** (additive MINOR, real migration runner): `media_source` (append-only), `audit_event` (append-only, hash chain), `revision_metadata`. A catalog at 1.0 is upgraded by the writer in one transaction; a reader refuses an older minor with `NeedsMigration` | Needed by 25.H and named in 25.F's open items. Exercises the version rule of offline-versioning-migration.md section 4 | Rewriting 1.0 in place (it may now hold data) |
+| H6 | **One commit gate.** Stored objects, asset (with tier), Original revision, component, source, metadata, the Replica `local-primary` (MISSING then PENDING, TRANSFERRING, VERIFYING, HEALTHY with the Put verification time) and the audit event are written in **one** transaction | INV-016 and no orphan rows. The audit event cannot be missing after a commit (T-CR3 holds by construction) | Separate transactions per table |
+| H7 | **Parsing only in the sandbox worker** (AppContainer with no capabilities, Job Object limits, wall timeout, capped and schema-checked output). The worker receives **one inherited read-only handle to the stored Original** as its standard input. It is never given a path, and **never the source file**, so no ACL on the user's source is changed | Phase 01 gate item 3. Handle passing avoids granting file access and avoids copying 10 GB videos | Granting ACLs on source files (modifies sources); copying input (slow) |
+| H8 | **Metadata scope.** Always: file modified time as capture time, source `file-time`. MP4, MOV, M4V and 3GP: duration, display size and container creation time through B1 (approved), source `container`. **Photo EXIF is not implemented** and no photo parser dependency is added | The Reviewer approved B1 and the no-new-dependency rule. A photo reader needs its own decision (section 5) | Adding an EXIF crate or a hand-written reader without approval |
+| H9 | **Failure semantics.** An unreadable source, a Put failure, a worker failure or a bad worker output affects only that file: it is recorded as `failed` or `unparseable` with a reason in the report and the audit log, and the run continues. The importer opens sources read-only, deletes nothing, and never changes a source | T-OR2, T-CR1..4, IS-7 | Aborting the run (partial state, user confusion) |
+| H10 | **Crash and orphans.** A crash between Put and the commit leaves an object with no Catalog row. `reconcile` compares the store with the Catalog and reports orphan objects and missing objects, and records an `orphan-detected` audit event. "Quarantine" means recorded and excluded from browse; the file is **never deleted or moved** | T-CR1..4 and "never deleted" | Automatic cleanup |
+| H11 | **Sandbox crate.** `pme_sandbox` holds all `unsafe` code of the product, ported from the isolation spike. The workspace lint changes from `forbid` to `deny` for unsafe, with an explicit allowance only in `pme_sandbox`. The worker executable is copied to a tool directory under the library and given read and execute rights for the container with `icacls`. The container profile is created once and reused | Keeps unsafe code in one reviewed place. `icacls` is a Phase 01 shortcut; a security API call is better later | `unsafe` spread over crates |
+| H12 | **Worker and parser layout.** `pme_mp4` is a pure parser crate with no dependencies. The worker is a binary in the `pme_import` package (`pme_worker`) and is the only caller of `pme_mp4`. The importer talks to it only through the sandbox | A worker binary built in the same package is findable by the package's tests | A separate worker package that tests cannot locate |
+| H13 | **Audit log.** Append-only through triggers; each event carries the hash of the previous event and its own hash over its fields. `verify_audit_chain` recomputes all of it. This detects edits, deletions and reordering that do not recompute the chain | T-AU1. Not tamper-proof: someone with file access can rewrite the chain | A plain log table |
+| H14 | **Out of scope:** user interface, thumbnails and browse (25.I), benchmarks (25.J), pairing, sidecar attachment, photo EXIF, non-MP4 video containers, mobile, background execution | Phase 01 scope and Reviewer decisions | |
+
+## 2. Status
+
+Decisions H1 to H14 are written. Implementation, tests and results follow once complete.
+
+## 3. Open decision for the Reviewer
+
+**Photo capture time (EXIF).** Without a reader, photos get the file modified time labelled "from file time". Options: P1 a hand-written bounded JPEG and TIFF reader for `DateTimeOriginal`, run in the same worker (no dependency, same risk class as B1, needs real-file checks and the same limits); P2 a published crate (a dependency to review); P3 none in Phase 01. Not implemented until chosen.
