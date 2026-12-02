@@ -72,3 +72,21 @@ jobs:
       - name: IS-9 AppContainer probe
         working-directory: spikes/appcontainer
         run: cargo run --release --locked
+
+  catalog-core:
+    name: Catalog core (format, lint, test)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: core
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - name: Format
+        run: cargo fmt --check
+      - name: Lint
+        run: cargo clippy --all-targets --locked -- -D warnings
+      - name: Tests
+        run: cargo test --locked

@@ -437,3 +437,9 @@ Verification of C1: `cargo clippy -D warnings` clean; `cargo test --release --lo
 
 ### Gate status
 **CONDITIONAL PASS.** Conditions C1 and C2 are done. Pending: Reviewer merges the pull request, then states "Gate fully cleared, proceed to 25.F". Nothing in 25.F or later has been started.
+
+## 22. Gate cleared and milestone 25.F (Task 31)
+
+The Reviewer stated "Gate fully cleared, proceed to 25.F" on 2026-12-02. The Phase 01 Entry Gate is PASSED under the conditions of section 21, with scope Windows desktop only. Residual risks RR-1 to RR-15 stay open as recorded. PR #1 and PR #2 are merged into `main`.
+
+Milestone 25.F (Catalog core) is implemented in `core/pme_catalog` with the contract in [catalog-schema-v1.md](./catalog-schema-v1.md). 25.G onward has not been started and waits for the Reviewer's report review.

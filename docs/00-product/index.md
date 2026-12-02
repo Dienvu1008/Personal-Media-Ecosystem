@@ -1,4 +1,4 @@
-﻿# Documentation Index
+# Documentation Index
 
 | Field | Value |
 |---|---|
@@ -121,6 +121,7 @@ Status values: `Planned`, `Draft`, `In review`, `Approved`. An ADR row shows the
 | [`docs/10-validation/final-report.md`](../10-validation/final-report.md) | Final report: NOT READY for Roadmap_Phase 01. 87 PASS / 11 FAIL / 23 PENDING / 7 BLOCKED-RD-05 of 128 checks. 26 High risks Pending. RD-05 open. | Draft | Author | R24.4-R24.6 |
 | [`docs/10-validation/adr-002-policy-decision.md`](../10-validation/adr-002-policy-decision.md) | ADR-002 Policy A or B decision for the Reviewer | Draft, awaiting Reviewer decision | Author | R19.2 |
 | [`docs/12-roadmap/phase-01-design.md`](../12-roadmap/phase-01-design.md) | Phase 01 design constraints, parser isolation, test designs, platform spike result, entry-gate status | Draft | Author | R19, R15.1, R24.6 |
+| [`docs/12-roadmap/catalog-schema-v1.md`](../12-roadmap/catalog-schema-v1.md) | Catalog schema 1.0: tables, rules, change log, tests and limits (task 25.F) | Draft | Author | R1 |
 | [`docs/10-validation/phase-01-rust-spike.md`](../10-validation/phase-01-rust-spike.md) | Rust binding spike report (ADR-002 Policy B) with criteria, measurements, lock-in assessment | Draft | Author | R19, R6.1 |
 | [`docs/10-validation/phase-01-reviewer-decision-packet.md`](../10-validation/phase-01-reviewer-decision-packet.md) | Phase 01 Reviewer Decision Packet for Stage A | Draft | Author | R24.6, R19.2, R25.4 |
 | [`docs/10-validation/phase-01-pragmatic-readiness.md`](../10-validation/phase-01-pragmatic-readiness.md) | Phase 01 pragmatic readiness assessment and transition plan: blocker triage, minimum architecture, entry gate and vertical slice | Draft | Author | R19/R24 |
