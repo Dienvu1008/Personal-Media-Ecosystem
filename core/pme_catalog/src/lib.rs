@@ -9,10 +9,16 @@
 //! * No operation here deletes or rewrites an Original's records (INV-001); the schema enforces it
 //!   with triggers as well.
 
+mod audit;
 mod error;
+mod import;
 mod model;
 
+pub use audit::{AuditProblem, AuditRecord, AuditSummary, json_string};
 pub use error::{Error, Result};
+pub use import::{
+    ImportCommit, MetadataRecord, MetadataStatus, NewMetadata, NewSource, SourceMatch,
+};
 pub use model::*;
 
 use rusqlite::{Connection, OpenFlags, OptionalExtension, TransactionBehavior, params};
@@ -22,9 +28,20 @@ use std::time::Duration;
 
 /// The one place the schema version this software writes is defined. The same value is stored in
 /// the database (`meta.schema_version`).
-pub const SCHEMA_VERSION: SchemaVersion = SchemaVersion { major: 1, minor: 0 };
+pub const SCHEMA_VERSION: SchemaVersion = SchemaVersion { major: 1, minor: 1 };
 
-const MIGRATION_1_0: &str = include_str!("../migrations/0001_schema_1_0.sql");
+/// Every schema version in order. A fresh catalog applies all of them; an older catalog applies the
+/// ones it lacks. A MINOR step may only add; it never changes or removes anything that exists.
+const MIGRATIONS: &[(SchemaVersion, &str)] = &[
+    (
+        SchemaVersion { major: 1, minor: 0 },
+        include_str!("../migrations/0001_schema_1_0.sql"),
+    ),
+    (
+        SchemaVersion { major: 1, minor: 1 },
+        include_str!("../migrations/0002_schema_1_1.sql"),
+    ),
+];
 
 /// Rule from offline-versioning-migration.md section 4: same MAJOR, and a stored MINOR no newer
 /// than the software's. Anything else is refused without modifying the file.
@@ -237,7 +254,108 @@ macro_rules! read_api {
         pub fn verify_integrity(&self) -> Result<Vec<Violation>> {
             verify_integrity(&self.conn)
         }
+        /// Recomputes the audit hash chain. A healthy log returns no problems.
+        pub fn verify_audit_chain(&self) -> Result<(AuditSummary, Vec<AuditProblem>)> {
+            audit::verify(&self.conn)
+        }
+        pub fn list_audit(&self, after_seq: u64, limit: u32) -> Result<Vec<AuditRecord>> {
+            audit::list(&self.conn, after_seq, limit)
+        }
+        pub fn get_metadata(&self, revision_id: &str) -> Result<Option<MetadataRecord>> {
+            import::get_metadata(&self.conn, revision_id)
+        }
+        pub fn list_stored_objects(&self) -> Result<Vec<ContentHash>> {
+            import::list_stored_objects(&self.conn)
+        }
+        /// A recorded source with the same path, size and modified time (re-import shortcut).
+        pub fn find_unchanged_source(
+            &self,
+            path: &str,
+            size: u64,
+            mtime_ns: i64,
+        ) -> Result<Option<SourceMatch>> {
+            import::find_unchanged_source(&self.conn, &import::source_key(path), size, mtime_ns)
+        }
+        /// A recorded source with the same path and the same content hash.
+        pub fn find_source_by_hash(
+            &self,
+            path: &str,
+            hash: &ContentHash,
+        ) -> Result<Option<SourceMatch>> {
+            import::find_source_by_hash(&self.conn, &import::source_key(path), hash)
+        }
     };
+}
+
+/// Writes the objects, asset, Original revision and components inside the caller's transaction.
+pub(crate) fn insert_original(tx: &rusqlite::Transaction, new: &NewOriginal) -> Result<Committed> {
+    if new.components.is_empty() {
+        return Err(Error::EmptyComponents);
+    }
+    for c in &new.components {
+        let size = to_i64(c.size)?;
+        let existing: Option<i64> = tx
+            .query_row(
+                "SELECT size FROM stored_object WHERE content_hash=?1",
+                [c.content_hash.as_str()],
+                |r| r.get(0),
+            )
+            .optional()?;
+        match existing {
+            Some(s) if s != size => {
+                return Err(Error::SizeConflict {
+                    hash: c.content_hash.as_str().to_string(),
+                    existing: s as u64,
+                    given: c.size,
+                });
+            }
+            Some(_) => {}
+            None => {
+                tx.execute(
+                    "INSERT INTO stored_object(content_hash, size) VALUES (?1, ?2)",
+                    params![c.content_hash.as_str(), size],
+                )?;
+            }
+        }
+    }
+    let asset_id: String = tx.query_row(
+        "INSERT INTO media_asset(lifecycle_state, privacy_class, protection_tier)
+             VALUES (?1, ?2, ?3) RETURNING asset_id",
+        params![
+            new.lifecycle.as_str(),
+            new.privacy.as_str(),
+            new.tier.as_str()
+        ],
+        |r| r.get(0),
+    )?;
+    let (at, src) = match &new.captured {
+        Some((t, s)) => (Some(t.as_str()), Some(s.as_str())),
+        None => (None, None),
+    };
+    let revision_id: String = tx.query_row(
+        "INSERT INTO media_revision(asset_id, revision_number, is_original,
+                                        provenance_status, captured_at, captured_at_source)
+             VALUES (?1, 1, 1, ?2, ?3, ?4) RETURNING revision_id",
+        params![asset_id, new.provenance.as_str(), at, src],
+        |r| r.get(0),
+    )?;
+    for (i, c) in new.components.iter().enumerate() {
+        tx.execute(
+                "INSERT INTO media_component(revision_id, component_id, role, content_hash, original_name)
+                 VALUES (?1, ?2, ?3, ?4, ?5)",
+                params![
+                    revision_id,
+                    (i + 1) as i64,
+                    c.role.as_str(),
+                    c.content_hash.as_str(),
+                    c.original_name
+                ],
+            )?;
+    }
+    Ok(Committed {
+        asset_id,
+        revision_id,
+    })
 }
 
 // ---- reader -------------------------------------------------------------------------------
@@ -245,7 +363,7 @@ macro_rules! read_api {
 /// Read-only access. It has no write method and its connection refuses writes (`query_only`).
 /// Read models use this and never write (single-writer rule).
 pub struct CatalogReader {
-    conn: Connection,
+    pub(crate) conn: Connection,
 }
 
 impl CatalogReader {
@@ -258,10 +376,16 @@ impl CatalogReader {
         .map_err(map_not_a_db)?;
         conn.busy_timeout(Duration::from_secs(5))?;
         conn.pragma_update(None, "query_only", true)?;
-        check_compatible(&conn).map_err(|e| match e {
+        let found = check_compatible(&conn).map_err(|e| match e {
             Error::Sqlite(x) => map_not_a_db(x),
             other => other,
         })?;
+        if found.minor < SCHEMA_VERSION.minor {
+            // A reader cannot migrate. The writer upgrades the catalog first.
+            return Err(Error::NeedsMigration {
+                found: found.to_string(),
+            });
+        }
         Ok(CatalogReader { conn })
     }
     read_api!();
@@ -271,7 +395,7 @@ impl CatalogReader {
 
 /// The only way to change the Catalog. Holds an exclusive lock on `<catalog>.lock` until dropped.
 pub struct CatalogWriter {
-    conn: Connection,
+    pub(crate) conn: Connection,
     _lock: File,
 }
 
@@ -296,20 +420,30 @@ impl CatalogWriter {
         let objects: i64 = conn
             .query_row("SELECT COUNT(*) FROM sqlite_master", [], |r| r.get(0))
             .map_err(map_not_a_db)?;
-        if objects == 0 {
-            conn.pragma_update(None, "journal_mode", "WAL")?;
-            conn.pragma_update(None, "synchronous", "FULL")?;
+        let current = if objects == 0 {
+            None
+        } else {
+            Some(check_compatible(&conn)?)
+        };
+        conn.pragma_update(None, "journal_mode", "WAL")?;
+        conn.pragma_update(None, "synchronous", "FULL")?;
+        // A new catalog applies every migration; an older one applies the ones it lacks. All in one
+        // transaction, so a failure leaves the catalog exactly as it was.
+        let pending: Vec<_> = MIGRATIONS
+            .iter()
+            .filter(|(v, _)| current.is_none_or(|c| (v.major, v.minor) > (c.major, c.minor)))
+            .collect();
+        if !pending.is_empty() {
             let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
-            tx.execute_batch(MIGRATION_1_0)?;
+            for (_, sql) in &pending {
+                tx.execute_batch(sql)?;
+            }
             tx.execute(
-                "INSERT INTO meta(k, v) VALUES ('schema_version', ?1)",
+                "INSERT INTO meta(k, v) VALUES ('schema_version', ?1)
+                 ON CONFLICT(k) DO UPDATE SET v = excluded.v",
                 [SCHEMA_VERSION.to_string()],
             )?;
             tx.commit()?;
-        } else {
-            check_compatible(&conn)?;
-            conn.pragma_update(None, "journal_mode", "WAL")?;
-            conn.pragma_update(None, "synchronous", "FULL")?;
         }
         Ok(CatalogWriter { conn, _lock: lock })
     }
@@ -326,71 +460,9 @@ impl CatalogWriter {
         let tx = self
             .conn
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
-        for c in &new.components {
-            let size = to_i64(c.size)?;
-            let existing: Option<i64> = tx
-                .query_row(
-                    "SELECT size FROM stored_object WHERE content_hash=?1",
-                    [c.content_hash.as_str()],
-                    |r| r.get(0),
-                )
-                .optional()?;
-            match existing {
-                Some(s) if s != size => {
-                    return Err(Error::SizeConflict {
-                        hash: c.content_hash.as_str().to_string(),
-                        existing: s as u64,
-                        given: c.size,
-                    });
-                }
-                Some(_) => {}
-                None => {
-                    tx.execute(
-                        "INSERT INTO stored_object(content_hash, size) VALUES (?1, ?2)",
-                        params![c.content_hash.as_str(), size],
-                    )?;
-                }
-            }
-        }
-        let asset_id: String = tx.query_row(
-            "INSERT INTO media_asset(lifecycle_state, privacy_class, protection_tier)
-             VALUES (?1, ?2, ?3) RETURNING asset_id",
-            params![
-                new.lifecycle.as_str(),
-                new.privacy.as_str(),
-                new.tier.as_str()
-            ],
-            |r| r.get(0),
-        )?;
-        let (at, src) = match &new.captured {
-            Some((t, s)) => (Some(t.as_str()), Some(s.as_str())),
-            None => (None, None),
-        };
-        let revision_id: String = tx.query_row(
-            "INSERT INTO media_revision(asset_id, revision_number, is_original,
-                                        provenance_status, captured_at, captured_at_source)
-             VALUES (?1, 1, 1, ?2, ?3, ?4) RETURNING revision_id",
-            params![asset_id, new.provenance.as_str(), at, src],
-            |r| r.get(0),
-        )?;
-        for (i, c) in new.components.iter().enumerate() {
-            tx.execute(
-                "INSERT INTO media_component(revision_id, component_id, role, content_hash, original_name)
-                 VALUES (?1, ?2, ?3, ?4, ?5)",
-                params![
-                    revision_id,
-                    (i + 1) as i64,
-                    c.role.as_str(),
-                    c.content_hash.as_str(),
-                    c.original_name
-                ],
-            )?;
-        }
+        let committed = insert_original(&tx, new)?;
         tx.commit()?;
-        Ok(Committed {
-            asset_id,
-            revision_id,
-        })
+        Ok(committed)
     }
 
     /// Creates the Replica record in MISSING if it does not exist. A retry finds the existing
