@@ -151,6 +151,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "pme_import"
+version = "0.1.0"
+dependencies = [
+ "pme_catalog",
+ "pme_mp4",
+ "pme_sandbox",
+ "pme_storage",
+ "sha2",
+]
+
+[[package]]
 name = "pme_mp4"
 version = "0.1.0"
 

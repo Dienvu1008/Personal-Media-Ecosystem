@@ -76,8 +76,26 @@ pub struct Container {
 }
 
 impl Container {
-    /// Creates the profile, or reuses it when it already exists.
+    /// Creates the profile, or reuses it when it already exists. Creation is serialised inside the
+    /// process and retried briefly: concurrent creation of the same profile was observed to fail
+    /// with unrelated error codes (for example 0x8007007A).
     pub fn ensure(name: &str) -> Result<Container> {
+        static CREATE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        let _guard = CREATE.lock().unwrap_or_else(|p| p.into_inner());
+        let mut last_error = None;
+        for attempt in 0..5u64 {
+            match Self::ensure_once(name) {
+                Ok(c) => return Ok(c),
+                Err(e) => {
+                    last_error = Some(e);
+                    std::thread::sleep(Duration::from_millis(50 * (attempt + 1)));
+                }
+            }
+        }
+        Err(last_error.expect("at least one attempt"))
+    }
+
+    fn ensure_once(name: &str) -> Result<Container> {
         let wname = wide(name);
         unsafe {
             let mut sid: PSID = null_mut();
