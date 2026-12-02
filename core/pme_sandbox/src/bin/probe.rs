@@ -1,0 +1,82 @@
+//! Test helper for `pme_sandbox`: a stand-in worker that reports what it is able to do. It is not
+//! part of the product; the tests launch it through the sandbox and through nothing, and compare.
+#[cfg(windows)]
+fn main() {
+    use std::fs::{self, File};
+    use std::io::{Read, Write};
+    use std::net::{SocketAddr, TcpStream};
+    use std::os::windows::io::AsHandle;
+    use std::time::Duration;
+
+    let a: Vec<String> = std::env::args().collect();
+    let mode = a.get(1).map(String::as_str).unwrap_or("");
+    let arg = a.get(2).cloned().unwrap_or_default();
+    let yes = |b: bool| println!("{}", if b { "ok" } else { "denied" });
+    let stdin_file = || -> Option<File> {
+        std::io::stdin()
+            .as_handle()
+            .try_clone_to_owned()
+            .ok()
+            .map(File::from)
+    };
+    match mode {
+        "pid" => println!("{}", std::process::id()),
+        "stdin-len" => match stdin_file().and_then(|f| f.metadata().ok()) {
+            Some(m) => println!("{}", m.len()),
+            None => println!("no-stdin"),
+        },
+        "stdin-sum" => {
+            let mut buf = Vec::new();
+            match stdin_file().map(|mut f| f.read_to_end(&mut buf)) {
+                Some(Ok(n)) => println!("{n} {}", buf.iter().map(|b| *b as u64).sum::<u64>()),
+                _ => println!("no-stdin"),
+            }
+        }
+        "stdin-write" => yes(stdin_file().is_some_and(|mut f| f.write_all(b"tamper").is_ok())),
+        "read" => yes(fs::read(&arg).is_ok()),
+        "write" => yes(fs::write(&arg, b"x").is_ok()),
+        "net" => {
+            let addr: SocketAddr = ([127, 0, 0, 1], arg.parse().unwrap_or(1)).into();
+            yes(TcpStream::connect_timeout(&addr, Duration::from_millis(1500)).is_ok());
+        }
+        "spawn" => yes(std::process::Command::new("cmd.exe")
+            .args(["/c", "exit", "0"])
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false)),
+        "hang" => loop {
+            std::thread::sleep(Duration::from_secs(1));
+        },
+        "cpu" => {
+            let mut x = 1u64;
+            loop {
+                x = x.wrapping_mul(6364136223846793005).wrapping_add(1);
+                std::hint::black_box(x);
+            }
+        }
+        "oom" => {
+            let mut keep = Vec::new();
+            for _ in 0..64 {
+                let mut chunk = vec![0u8; 16 * 1024 * 1024];
+                for i in (0..chunk.len()).step_by(4096) {
+                    chunk[i] = 1;
+                }
+                keep.push(chunk);
+            }
+            println!("allocated {}", keep.len());
+        }
+        "flood" => {
+            let chunk = vec![b'x'; 65536];
+            let mut out = std::io::stdout();
+            for _ in 0..1024 {
+                if out.write_all(&chunk).is_err() {
+                    break;
+                }
+            }
+        }
+        _ => std::process::exit(64),
+    }
+}
+
+#[cfg(not(windows))]
+fn main() {}

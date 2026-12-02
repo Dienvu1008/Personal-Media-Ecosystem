@@ -1,0 +1,28 @@
+[package]
+name = "pme_sandbox"
+version = "0.1.0"
+description = "Windows AppContainer and Job Object launcher for the untrusted-media parser worker. The only crate with unsafe code."
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "pme_sandbox_probe"
+path = "src/bin/probe.rs"
+
+[dependencies]
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.101.0", features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_Security_Authorization",
+  "Win32_Security_Isolation",
+  "Win32_System_JobObjects",
+  "Win32_System_Pipes",
+  "Win32_System_Threading",
+] }
+
+[lints]
+workspace = true
