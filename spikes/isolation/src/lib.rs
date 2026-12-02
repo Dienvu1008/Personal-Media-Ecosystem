@@ -2,6 +2,8 @@
 //! AppContainer, with bounded output and a wall-clock timeout. Spike code, not product code.
 #![cfg(windows)]
 
+pub mod mp4;
+
 use std::ffi::OsStr;
 use std::fs::File;
 use std::io::Read;

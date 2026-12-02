@@ -100,6 +100,13 @@ fn main() {
             print!("{{\"size\":1,\"magic\":\"a\",\"evil\":\"b\"}}");
             std::process::exit(0)
         }
+        "mp4" => match pme_isolation::mp4::read_file(Path::new(&rest[0])) {
+            Ok(i) => emit(
+                i.duration_ms,
+                &format!("w{}h{}c{}", i.width, i.height, i.creation_unix.unwrap_or(0)),
+            ),
+            Err(_) => std::process::exit(3),
+        },
         "attack" => emit(attack(rest), "attack"),
         _ => std::process::exit(64),
     }

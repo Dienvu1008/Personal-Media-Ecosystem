@@ -291,3 +291,45 @@ fn is8_worker_cannot_modify_the_source_folder() {
         "control must be able to: bits={ctl}"
     );
 }
+
+fn mp4_bytes(timescale: u32, duration: u32) -> Vec<u8> {
+    let mut mvhd = vec![0u8; 100];
+    mvhd[12..16].copy_from_slice(&timescale.to_be_bytes());
+    mvhd[16..20].copy_from_slice(&duration.to_be_bytes());
+    let mut moov = ((mvhd.len() + 8 + 8) as u32).to_be_bytes().to_vec();
+    moov.extend_from_slice(b"moov");
+    moov.extend_from_slice(&((mvhd.len() + 8) as u32).to_be_bytes());
+    moov.extend_from_slice(b"mvhd");
+    moov.extend_from_slice(&mvhd);
+    let mut f = vec![0, 0, 0, 16];
+    f.extend_from_slice(b"ftypisom\0\0\0\0");
+    f.extend_from_slice(&moov);
+    f
+}
+
+#[test]
+fn b1_mp4_reader_runs_inside_the_isolated_worker() {
+    let e = env("b1");
+    let good = e.source.join("clip.mp4");
+    fs::write(&good, mp4_bytes(1000, 4000)).unwrap();
+    let r = go(&e, &["mp4", good.to_str().unwrap()], true, Some(LIMITS), 10);
+    assert_eq!(
+        r.outcome,
+        Outcome::Parsed {
+            size: 4000,
+            magic: "w0h0c0".into()
+        }
+    );
+    // Hostile: a moov that claims 4 GB inside a 100-byte file. Rejected, no allocation, no crash.
+    let mut bad = mp4_bytes(1000, 4000);
+    bad[16..20].copy_from_slice(&0xFFFF_FFF0u32.to_be_bytes());
+    let badp = e.source.join("bad.mp4");
+    fs::write(&badp, bad).unwrap();
+    let r = go(&e, &["mp4", badp.to_str().unwrap()], true, Some(LIMITS), 10);
+    assert_eq!(
+        r.outcome,
+        Outcome::Crashed(3),
+        "rejected with the reader's error exit code"
+    );
+    assert!(r.outcome.unparseable_reason().is_some());
+}

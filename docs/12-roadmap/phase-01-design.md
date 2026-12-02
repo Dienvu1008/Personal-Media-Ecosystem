@@ -267,3 +267,57 @@ Together with IS-9 (section 14), IS-1 to IS-9 all pass **for this stand-in worke
 7. CI: the new job `isolation-spike` runs these tests on a hosted Windows runner. Whether hosted runners allow AppContainer is **unverified until that job runs**.
 
 **Gate effect:** gate item 3 (parser isolation) moves from "not run" to "IS-1..IS-9 pass on the stand-in worker, Windows only". Untrusted-media parsing stays disabled until the Reviewer confirms the gate and the B1 reader (if used) is evaluated inside this worker.
+
+**CI evidence for section 15:** GitHub Actions run 4 on `feature/phase-01-isolation-tests` (commit `f23d739`) finished with conclusion `success`, which includes the `isolation-spike` job. So AppContainer creation and IS-1..IS-9 also work on a GitHub-hosted Windows runner. This was read from the public run metadata; per-job logs were not inspected.
+
+## 16. RK-T01 remainder: media access and background execution (Task 28)
+
+Tests: [`rk_t01_test.dart`](../../spikes/rust-binding/pme_frb_app/integration_test/rk_t01_test.dart), run with `flutter test integration_test/rk_t01_test.dart -d windows` (debug build, Windows 11, one machine).
+
+| ID | Property | Result | Evidence |
+|---|---|---|---|
+| R1 | Long Rust work does not block the Dart event loop | **PASS (Windows)** | A 10 ms Dart timer had a worst gap of 40 ms during a 300 MB SHA-256 in Rust (5.6 s, debug build). The idle baseline gap was 65 ms. Threshold used: under 100 ms |
+| R2 | Rust reads user media files without any permission prompt | **PASS (Windows, partial)** | Read-only hash of 5 files from `%USERPROFILE%\Pictures` worked; modified times unchanged. Desktop files need no OS grant, so this says nothing about mobile |
+
+**Not tested, so RK-T01 stays open for these:**
+1. Android scoped storage and `MediaStore` access, and iOS PhotoKit and permission flows. No Android SDK or device is on this machine, and iOS needs macOS.
+2. Background execution when the app is minimized, suspended or killed (Android foreground services and doze, iOS background limits). On desktop, the process was not minimized during R1.
+3. Linux and macOS desktop builds.
+4. A release build under load. R1 ran a debug build.
+
+**Consequence:** the Rust-in-Flutter binding is shown to work for desktop Windows. The mobile risk (RK-T01) is **not retired**. Phase 01 is scoped to a single Device and a first platform; if that platform is Windows desktop, the remaining items do not block Phase 01 itself, but they block any statement that the Flutter/Rust choice works on mobile. This is a Reviewer scoping decision.
+
+## 17. B1 evaluation: pure-Rust MP4/MOV header reader (Task 28)
+
+Code: [`spikes/isolation/src/mp4.rs`](../../spikes/isolation/src/mp4.rs). A hand-written reader of about 150 lines with **no new dependency**. It reads `moov` > `mvhd` (duration, timescale, creation time) and `moov` > `trak` > `tkhd` (width, height). It never reads `mdat`, decodes nothing, and produces no preview frame.
+
+Bounds: `moov` is capped at 16 MiB; at most 10,000 boxes; nesting depth 6; every box size is checked against the bytes remaining; timescale 0 is rejected; creation time 0 is reported as unknown, not 1904.
+
+| Check | Result |
+|---|---|
+| Valid version 0 and version 1 (64-bit) headers, `moov` after `mdat` | **PASS** (duration, creation time, dimensions as expected) |
+| Malformed input: empty, size below header, overrun, nesting bomb, 20,000-box bomb, timescale 0 | **PASS** (all return `Err`, none panic or hang) |
+| Mutation smoke test: 300,000 deterministic random mutants of a valid `moov` | **PASS**: no panic, no hang, 35 ms total; 97,249 accepted, 202,751 rejected |
+| Runs inside the isolated worker (Job Object plus AppContainer): valid file parsed; file whose `moov` claims 4 GB rejected with the reader's error exit and no allocation | **PASS** |
+
+**Limits (not hidden):**
+1. All inputs are **synthetic**. This machine has no real MP4 or MOV files (the `.mp4` files found on disk are text reference files from an FFmpeg source tree). Real-world compatibility (fragmented MP4, `edts`, 64-bit `co64`, QuickTime variants, files from phones and cameras) is **untested**.
+2. The mutation test is a smoke test, not a fuzzing campaign. A coverage-guided fuzzer (for example `cargo-fuzz`) has not been run. Fuzzing stays a Phase 01 exit obligation (RK-S05).
+3. Capture time is the container `mvhd` creation time, which many devices set to upload or encode time. It must be labelled "from container" and must not outrank EXIF-style capture dates without a rule.
+4. Worker output currently reuses the stand-in schema (`size`, `magic`); a real schema for video metadata is not defined.
+5. No poster frame. Videos still show a placeholder.
+6. Hand-written parsing code is code the project must maintain. A crate (for example an MP4 parsing crate) was **not** evaluated; adding one is a separate approval.
+
+**Assessment:** B1 is feasible and small, and the bounded design behaved correctly on all synthetic and mutated input. It is **not yet validated on real files**. Recommendation: accept B1 for Phase 01 only after (a) a set of real sample files from the Reviewer's own devices is run through it read-only, and (b) a fuzzing run is recorded. Until then video metadata stays disabled and videos show the placeholder.
+
+## 18. Entry-gate status after Task 28 (not declared passed)
+
+| Gate element | Status |
+|---|---|
+| 01-A4 target and dataset | Thresholds provisional and approved; dataset **RD-S confirmed**. Benchmark itself not run (no importer exists) |
+| Parser isolation IS-1..IS-9 | **PASS** on a stand-in worker, Windows, local and hosted CI. No real parser, no fuzzing |
+| RK-T01 binding spike | Desktop Windows PASS. **Mobile access and background execution untested** |
+| Video B1 | Feasible; synthetic-only evidence. Needs real samples and a fuzz run |
+| Byte-only import before isolation | Approved ("Ok"); not yet implemented |
+| Housekeeping | Baseline merged to `main`; CI green |
+| Reviewer confirmation of the gate | **Not given.** Gate remains **NOT PASSED** until the Reviewer confirms |
