@@ -4,7 +4,7 @@
 |---|---|
 | Title | Change Register |
 | Status | Draft |
-| Version | 0.2.0 |
+| Version | 0.3.0 |
 | Last updated | 2026-11-30 |
 | Linked requirements | [R25](../../.kiro/specs/personal-media-ecosystem/requirements.md) (25.2 to 25.4), [R24](../../.kiro/specs/personal-media-ecosystem/requirements.md) (24.3 to 24.5) |
 
@@ -95,6 +95,7 @@ This register lists every edit made during Reviewer remediation task 21, in the 
 | 21.20 | docs/10-validation/mechanical-validation.md (0.2.0, addendum only) | K-06 and K-07 (task 21.18, rechecked task 21.20); R24.3 | consistency | None | Added a note after the validation 12 table in section 17.12 stating that K-06 and K-07 were rechecked in task 21.20 and changed to PASS, so the final tally is 87 PASS / 11 FAIL / 23 PENDING / 7 BLOCKED. Version and date not changed. BOM and LF unchanged. | K-06, K-07 |
 | 21.20 | docs/10-validation/date-audit.md (0.2.1 to 0.2.2) | R21.5, R21.6; task 21.20 | editorial | None | Added section 9 with a factual note: census after tasks 21.14 to 21.20 (117 actual dates, 7 placeholders, 7 unverified future dates, 1 template token, 1 file without a header). The earlier sections are not rewritten. BOM (none) and LF unchanged. | K-10 |
 | 21.20 | docs/00-product/index.md (0.10.0 to 0.11.0) | R21.5, R21.8; task 21.20 | editorial | None | Updated descriptions of three rows that existed in 0.10.0 (final-report, consistency-review, remediation-plan) to reflect the new content. No new files are added; every new file of tasks 19 to 21 was indexed in task 21.13. The stray file is not indexed. BOM (yes, present in 0.10.0) and CRLF (yes) unchanged. | K-11 |
+| 22 | docs/10-validation/phase-01-pragmatic-readiness.md (new, 0.1.0; merged from _phase01-part1.md, _phase01-part2.md, _phase01-part3.md, deleted); docs/00-product/index.md (0.11.0 to 0.12.0) | R19 (19.1, 19.2, 19.11), R24 (24.1, 24.6), R25 (25.4); task 22 | editorial | none | Phase 01 pragmatic readiness proposal | gate items |
 
 ## 3. Summary of this cycle
 
@@ -163,3 +164,11 @@ A file is listed if it has at least one row in section 2. The risk column uses: 
 | docs/10-validation/final-report.md | 21.20 | editorial | Low | Rewritten to one state. |
 | docs/10-validation/consistency-review.md | 21.20 | editorial | Low | Rewritten with updated statuses and new findings. |
 | docs/10-validation/reviewer-remediation-plan.md | 21.20 | editorial | Low | Rewritten with 108-row decision register. |
+| 23 | docs/10-validation/phase-01-pragmatic-readiness.md | R24.6, R24.1, R25.2, R25.4 | editorial | none | Task 23 consistency corrections: decision-count reconciliation (2.1), disposition terminology (5.1, 5.1.1), R24.6 dependency note (5.1.2, D-39), 41-check classification (10), ADR-007/008 status analysis (12.2, D-40), renumbered 12.x; version 0.1.1 | gate items |
+| 24 | docs/10-validation/phase-01-reviewer-decision-packet.md | R24.6, R19.2, R25.4, R25.2 | editorial | none | Stage A decision packet: six risk dispositions, D-39, D-40, hygiene, D-10 checklist | Phase 01 entry gate |
+| 24A | docs/10-validation/phase-01-reviewer-decision-packet.md | R24.6, R19.2, R25.4 | editorial | none | Task 24A clarification: H-1=D-20b, RK-T05 definitive, D-39/D-40 not in register, consolidated decision table, git inventory, C-A to C-G sections | Phase 01 entry gate |
+| 25.A | docs/10-validation/reviewer-remediation-plan.md (v0.4.0); stray file deleted; __pycache__ removed | R24.6, R19.2, R25.4 | editorial (decision records) | none (D-10 Option A, D-20b, D-20 authorized by Task 25 Reviewer instruction) | Record 7 Reviewer decisions (D-10, D-09/RK-T01, T02, T05, S05, C04, C03, D-20b, D-20), ADR working-model constraints | Phase 01 entry gate |
+| 25.B | Deleted: docs/00-product/rd-05-run-liveness-proposal.md; deleted: docs/10-validation/__pycache__/ | R24.6 hygiene | editorial | none | D-20b stray file removed (confirmed 51 KB tasks.md copy); D-20 pycache removed | K-10, K-11, validation 7, 8, 14 |
+| 25.C | docs/10-validation/adr-002-policy-decision.md (new) | ADR-002, R19.2 | proposal | none | ADR-002 Policy A vs B comparison — STOP awaiting Reviewer decision before Rust core code | Phase 01 entry gate item 8 (ADR-002) |
+| 25.D | docs/12-roadmap/phase-01-design.md (new); spikes/platform-windows/fs_capability_spike.py (new, non-product spike); docs/00-product/index.md (0.14.0) | R19, R15.1, R24.6; RK-T01, RK-S05 | editorial plus spike | none | Phase 01 design constraints, parser isolation design, executable test designs, non-Rust platform spike (13 of 14 probes pass; ffprobe missing); gate status recorded as NOT PASSED | Phase 01 entry gate items 2-5, 7, 9 |
+| 26 | docs/10-validation/phase-01-rust-spike.md (new); docs/12-roadmap/phase-01-design.md (0.2.0, sections 9-13); docs/10-validation/reviewer-remediation-plan.md (ADR-002 Policy B recorded); docs/10-validation/adr-002-policy-decision.md; docs/00-product/index.md (0.15.0); .gitignore, .github/workflows/ci.yml, tools/check_docs.py (new); spikes/rust-binding/ (new spike code) | ADR-002 Policy B, RK-T01, RK-S05, J-03 | editorial plus spike and CI baseline | none (ADR-002 stays Proposed; no ADR, risk or R24.6 status changed) | Task 26: Policy B recorded, Rust binding spike (S1-S6), video, isolation, Originals threat model and 01-A4 proposals written for Reviewer review; CI baseline created, not yet run on GitHub | Phase 01 entry gate items 1, 3, 6, 8
