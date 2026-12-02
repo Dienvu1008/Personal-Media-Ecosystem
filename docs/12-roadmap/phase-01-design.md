@@ -207,3 +207,33 @@ IS-1 to IS-8 (section 5) are reviewed against the spike results. A Windows Job O
 | 8 | No unresolved safety blocker | ADR-002: **resolved as Policy B** (provisional). Open: parser isolation, video decision, 01-A4 target |
 | 9 | RD-05 boundary caveats | Written |
 | 10 | Gate approval | D-10 Option A recorded. Gate **NOT PASSED** |
+
+## 14. Task 27: Reviewer answers to the Task 26 questions and IS-9 result
+
+Recorded Reviewer answers (2026-12-02):
+
+| # | Question | Answer | Effect |
+|---|---|---|---|
+| 1 | Commit baseline, push, open PR | Yes | 3 commits on the feature branch, pushed. CI run 1 queued at the time of writing (not yet a result). PR not opened: `gh` is not installed. Open it from the URL GitHub printed on push. |
+| 2 | 01-A4 thresholds and dataset | Yes | Thresholds from section 12 are approved as provisional. The answer did not name RD-S or RD-M, so RD-S (the roadmap choice) is assumed. Confirm if RD-M was meant. They stay low-confidence and are re-checked at the 01-A4 run. |
+| 3 | Video option | B1 | Pure-Rust MP4/MOV header reader approved for evaluation. It parses untrusted bytes, so it runs only inside the isolated worker once IS-1..IS-9 pass. No ffprobe. |
+| 4 | IS-9 AppContainer spike and IS-1..IS-8 tests | Yes | IS-9 spike done (below). IS-1..IS-8 worker tests not yet run. |
+| 5 | Byte-only import before isolation | Ok | Allowed: copy, hash, store, catalog. No decoding, thumbnailing or metadata parsing. |
+| 6 | Media-library access and background-execution spike | Yes | Authorized. Not yet run. |
+
+### IS-9 result (`spikes/appcontainer`, Windows 11, one machine)
+
+A worker process launched in an AppContainer with zero capabilities, compared with the same worker unsandboxed:
+
+| Probe | Unsandboxed control | AppContainer |
+|---|---|---|
+| Read a directory granted to the container | yes | yes |
+| Read a file in a non-granted directory (Originals case) | yes | **no** |
+| Create a file in a non-granted directory | yes | **no** |
+| Connect to a host loopback TCP listener | yes | **no** |
+| Write into a directory granted read-only | yes | **no** |
+
+Result: PASS for these five probes. Limits: not tested are registry access, named pipes and other IPC, clipboard and window objects, token-integrity details, memory and CPU limits (use the Job Object together with it), a real parser inside the worker, behaviour on other Windows versions, and non-Windows platforms (which need their own mechanism). This shows the mechanism restricts filesystem and loopback network for a worker. It is not a complete security sandbox and does not prove a parser is safe.
+
+### Gate status after Task 27
+Still **NOT PASSED**. Open: IS-1..IS-8 worker tests, RK-T01 media-library/background spike, B1 evaluation, first CI result, RD-S/RD-M confirmation, and the Reviewer's own gate decision.
