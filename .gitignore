@@ -1,0 +1,8 @@
+# Generated build output and caches. Source, documents and lock files are tracked.
+target/
+**/build/
+**/.dart_tool/
+**/ephemeral/
+__pycache__/
+*.pyc
+*.log
