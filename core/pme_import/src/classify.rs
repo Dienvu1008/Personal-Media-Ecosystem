@@ -89,15 +89,19 @@ pub fn signature_matches(extension: &str, head: &[u8]) -> Option<bool> {
         "tif" | "tiff" | "dng" | "cr2" | "nef" | "arw" => at(0, b"II*\0") || at(0, b"MM\0*"),
         "cr3" => ftyp,
         "mp4" | "m4v" | "3gp" => {
-            ftyp || ["moov", "mdat", "wide", "free", "skip", "pnot", "junk"]
-                .iter()
-                .any(|t| at(4, t.as_bytes()))
+            ftyp || [
+                "moov", "mdat", "wide", "free", "skip", "pnot", "junk", "moof", "styp", "sidx",
+            ]
+            .iter()
+            .any(|t| at(4, t.as_bytes()))
         }
         // QuickTime files may begin with any of these atoms and often have no `ftyp`.
         "mov" => {
-            ftyp || ["moov", "mdat", "wide", "free", "skip", "pnot", "junk"]
-                .iter()
-                .any(|t| at(4, t.as_bytes()))
+            ftyp || [
+                "moov", "mdat", "wide", "free", "skip", "pnot", "junk", "moof", "styp", "sidx",
+            ]
+            .iter()
+            .any(|t| at(4, t.as_bytes()))
         }
         "mkv" | "webm" => at(0, &[0x1A, 0x45, 0xDF, 0xA3]),
         "avi" => at(0, b"RIFF") && at(8, b"AVI "),
@@ -163,6 +167,15 @@ mod tests {
         assert_eq!(
             signature_matches("mp4", b"MZ\x90\0this is an exe"),
             Some(false)
+        );
+        // Fragment-only segments are MP4 even without ftyp or moov (seen in real files).
+        assert_eq!(
+            signature_matches("mp4", b"\0\0\0\x18moof\0\0\0\0"),
+            Some(true)
+        );
+        assert_eq!(
+            signature_matches("mp4", b"\0\0\0\x18styp\0\0\0\0"),
+            Some(true)
         );
         assert_eq!(
             signature_matches("webp", b"RIFF\x10\0\0\0WEBPVP8 "),
