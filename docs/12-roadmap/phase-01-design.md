@@ -1,4 +1,4 @@
-﻿# Phase 01 Design Constraints, Parser Isolation and Test Designs
+# Phase 01 Design Constraints, Parser Isolation and Test Designs
 
 | Field | Value |
 |---|---|
@@ -321,3 +321,68 @@ Bounds: `moov` is capped at 16 MiB; at most 10,000 boxes; nesting depth 6; every
 | Byte-only import before isolation | Approved ("Ok"); not yet implemented |
 | Housekeeping | Baseline merged to `main`; CI green |
 | Reviewer confirmation of the gate | **Not given.** Gate remains **NOT PASSED** until the Reviewer confirms |
+
+## 19. Task 29: Reviewer scope decisions and B1 run on real files
+
+### Reviewer decisions recorded (2026-12-02)
+
+| Topic | Decision | Effect |
+|---|---|---|
+| Phase 01 platform scope | **Windows desktop only** | Mobile (Android, iOS), Linux, macOS and background execution while minimized do **not** block the Phase 01 Entry Gate. They are conditions for later phases. RK-T01 mobile items in section 16 are re-scoped, not closed |
+| Real video files | Use files under the Reviewer's own media folder | B1 run read-only on them (below) |
+| Coverage-guided fuzzing (`cargo-fuzz`) | **Not required now** | The 300,000-mutant smoke test is accepted for the Entry Gate. Deep fuzzing is reconsidered at Phase 01 exit (RK-S05 obligation unchanged) |
+| Entry Gate | **NOT PASSED** until the Reviewer confirms after this report | Milestone 25.F onward stays forbidden |
+
+### B1 on real files (read-only)
+
+Tool: [`spikes/isolation/examples/scan.rs`](../../spikes/isolation/examples/scan.rs), which calls the same `mp4::read_file` used in the worker. It opened files read-only, read only `moov`, and wrote a CSV outside the repository. The CSV holds private paths and is **not committed**; only aggregates appear here. The scan ran in-process (not inside the AppContainer worker), because it is a measurement of the reader, not of the isolation.
+
+Corpus: 536 files with extension `.mp4`, `.mov`, `.m4v` or `.3gp` found recursively under the Reviewer's media folder. Counts: 475 `.mp4`, 24 `.mov`, 37 `.3gp`, 0 `.m4v`. The largest file is 10.6 GB. Brands seen: `mp42` 353, `isom` 117, `3gp5` 36, `qt` 6, `iso5` 3, `3gp4` 1, no `ftyp` box 20 (19 start with a QuickTime `pnot` atom and parsed; 1 is the fragment in E1).
+
+| Measure | Result |
+|---|---|
+| Files parsed | **535 of 536** (99.8%) |
+| Source files changed (size or modified time, before vs after) | **0** of 536. Last-access time was not checked |
+| Read time per file (moov only, local disk) | p50 23.7 ms, p95 126.9 ms, max 755 ms |
+| Independent cross-check of duration against Windows Shell properties, 45 sampled files (15 each of `.mp4`, `.mov`, `.3gp`) | **45 of 45 within 1 s** (the Shell shows whole seconds) |
+| Cross-check of width and height against Windows Shell, 45 sampled files that had dimensions | **38 of 45 equal**, 7 differ (explained below) |
+
+### Edge cases found
+
+| # | Finding | Count | Consequence |
+|---|---|---|---|
+| E1 | One file begins with a `moof` box and has no `moov`: a fragment-only segment of 104 KB. Rejected as `NoMoov` | 1 | Correct rejection. Such a file stays an Original with placeholder metadata |
+| E2 | Files with no `ftyp` box, starting with a QuickTime `pnot` atom. All parsed correctly | 19 | The reader must not require `ftyp`. It does not |
+| E3 | `mvhd` duration is 0 in fragmented files (brands `isom`/`iso5`, about 100 KB each). The reader reports duration 0 | 10 | **Defect to fix:** 0 means "unknown" for fragmented files, not "zero length". Report as unknown. Real duration needs `mehd` or `sidx`, not implemented |
+| E4 | No usable `tkhd` dimensions (width 0) | 16 | Probably audio-only or fragmented files. The cause was not verified per file. Display no dimensions |
+| E5 | Creation time stored as 0 or before 1970, reported as unknown | 54 (about 10%) | Capture date from the container is missing for about one file in ten. File time must remain the fallback and stay labelled |
+| E6 | Creation times found range from 2007 to 2021 | - | No future or implausible values seen. A sanity range check is still advisable |
+| E7 | `tkhd` width and height are **display** size. They differ from the **coded** size shown by Windows in 7 of 45 samples (for example non-square pixels: 765 vs 718 wide; 1080 vs 1088 high from a clean-aperture crop) | 7 of 45 | Not a parsing error, but "dimensions" must be defined as display size, or the sample entry must be read for coded size |
+| E8 | The `tkhd` rotation matrix is not read, so portrait phone videos would report unrotated dimensions. No file in this corpus was checked for rotation | unknown | Untested. Add matrix handling before showing orientation |
+
+### Limits of this evidence
+1. One user's collection on one machine; mostly movies, TV episodes, camcorder clips and old phone clips. No sample from current phone cameras was singled out.
+2. The duration cross-check uses Windows Shell as the oracle, which is itself a media parser, and it covers 45 of 535 files. The width and height check covers the 45 files that had dimensions.
+3. `.mkv`, `.webm`, `.avi`, `.mpg`, `.flv` and `.vob` files exist in the same folder (hundreds of GB) and are **out of B1 scope**; they would get the placeholder.
+4. This run did not test hostile input from real files. Hostile input stays covered by the unit and mutation tests only.
+5. No video was opened for playback or decoding.
+
+### Assessment after real files
+B1 reads metadata for 99.8% of this collection quickly (p95 127 ms, no source file touched) and agrees with Windows on duration for every sampled file. It is fit for Phase 01 on these terms:
+1. Fix E3 before use: duration 0 from a fragmented file is reported as unknown.
+2. Define dimensions as display size (E7), or defer dimensions to a later phase. Orientation (E8) is not claimed.
+3. Container creation time is optional and labelled "from container" (E5).
+4. Non-MP4-family containers and fragment-only files get the placeholder.
+
+## 20. Entry-gate status after Task 29 (not declared passed)
+
+| Gate element | Status |
+|---|---|
+| Platform scope | **Decided: Windows desktop only.** Mobile items are no longer gate blockers |
+| 01-A4 | Dataset RD-S, thresholds provisional. Benchmark not run (no importer yet) |
+| Parser isolation IS-1..IS-9 | PASS on stand-in worker; local and CI |
+| RK-T01 | Windows desktop PASS (R1, R2). Mobile and background re-scoped to later phases |
+| B1 video metadata | Evaluated on 536 real files. Three small fixes listed above, none started |
+| Fuzzing | Smoke test accepted for the gate; deep fuzzing at Phase 01 exit |
+| Byte-only import | Approved, not implemented |
+| Reviewer confirmation | **Pending.** Gate remains NOT PASSED |
