@@ -1,0 +1,25 @@
+[package]
+name = "pme_acceptance"
+version = "0.1.0"
+description = "Phase 01 acceptance harness (task 25.J): runs 01-A1 to 01-A5 on a real file selection and prints aggregates only."
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "phase01_acceptance"
+path = "src/main.rs"
+
+[dependencies]
+pme_catalog = { path = "../pme_catalog" }
+pme_storage = { path = "../pme_storage" }
+pme_browse = { path = "../pme_browse" }
+rusqlite = { version = "0.43.0", features = ["bundled"] }
+sha2 = "0.11.3"
+
+[target.'cfg(windows)'.dependencies]
+pme_import = { path = "../pme_import" }
+
+[lints]
+workspace = true

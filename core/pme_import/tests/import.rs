@@ -866,3 +866,45 @@ fn a_missing_folder_is_an_error_and_a_second_writer_is_refused() {
     write(&file, b"x");
     assert!(imp.import_folder(&file).is_err(), "a file is not a folder");
 }
+
+#[test]
+fn a_file_selection_imports_exactly_those_files() {
+    let a = Area::new();
+    let s = a.src();
+    write(&s.join("keep1.jpg"), &jpeg(1));
+    write(&s.join("sub").join("keep2.mp4"), &mp4());
+    write(&s.join("not-selected.jpg"), &jpeg(2));
+    let mut imp = a.importer();
+    let picked = vec![
+        s.join("keep1.jpg"),
+        s.join("sub").join("keep2.mp4"),
+        s.join("missing.jpg"),
+        s.join("sub"),
+    ];
+    let before = snapshot(&s);
+    let r = imp.import_files(&s, &picked).unwrap();
+    assert_eq!(r.counts.imported, 2, "{r:#?}");
+    assert_eq!(
+        r.skipped_entries.len(),
+        2,
+        "a missing file and a folder are skipped entries"
+    );
+    assert_eq!(imp.catalog().count_assets().unwrap(), 2);
+    assert_eq!(metadata_of(&r, "keep2.mp4").0, MetadataStatus::Extracted);
+    assert!(r.files.iter().all(|f| f.elapsed > Duration::ZERO));
+    assert_eq!(snapshot(&s), before);
+    // The same selection again imports nothing; the folder import then adds only the rest.
+    assert_eq!(
+        imp.import_files(&s, &picked)
+            .unwrap()
+            .counts
+            .already_imported,
+        2
+    );
+    let rest = imp.import_folder(&s).unwrap();
+    assert_eq!(
+        (rest.counts.imported, rest.counts.already_imported),
+        (1, 2),
+        "{rest:#?}"
+    );
+}
