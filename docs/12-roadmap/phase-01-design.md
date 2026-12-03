@@ -443,3 +443,14 @@ Verification of C1: `cargo clippy -D warnings` clean; `cargo test --release --lo
 The Reviewer stated "Gate fully cleared, proceed to 25.F" on 2026-12-02. The Phase 01 Entry Gate is PASSED under the conditions of section 21, with scope Windows desktop only. Residual risks RR-1 to RR-15 stay open as recorded. PR #1 and PR #2 are merged into `main`.
 
 Milestone 25.F (Catalog core) is implemented in `core/pme_catalog` with the contract in [catalog-schema-v1.md](./catalog-schema-v1.md). 25.G onward has not been started and waits for the Reviewer's report review.
+
+## 23. Phase 01 scope decisions after 25.I (2026-12-02)
+
+| Topic | Decision | Effect |
+|---|---|---|
+| Photo EXIF | P3: none in Phase 01 | Photos carry the file modified time, labelled "from file time" |
+| Thumbnails | T3: none generated in Phase 01 | Browse items show placeholders. The thumbnail cache lookup exists and stays empty |
+| User interface | U2: none in Phase 01 | 01-A4 browse is measured at the read-model API (`pme_browse`), not through a UI |
+| Revision creation in 01-A4 | Removed from Phase 01 | The roadmap text of 01-A4 names "import, browse and revision creation". For Phase 01 the check covers import and browse only. The roadmap text itself is not edited; this record is the scope change, and revision creation stays a criterion for a later phase |
+
+These decisions narrow Phase 01. They do not weaken INV-001, INV-012 or INV-016, and they are collected again in the Phase 01 limitations document (task 25.K.2).
