@@ -39,14 +39,7 @@ impl DerivedStore {
     }
 
     fn path_of(&self, kind: &str, source: &ContentHash, variant: &str) -> Result<PathBuf> {
-        valid_part(kind)?;
-        valid_part(variant)?;
-        let h = source.as_str();
-        Ok(self
-            .root
-            .join(kind)
-            .join(&h[0..2])
-            .join(format!("{h}-{variant}")))
+        entry_path(&self.root, kind, source, variant)
     }
 
     /// Stores or atomically replaces one derived entry.
@@ -78,6 +71,46 @@ impl DerivedStore {
         match fs::remove_file(self.path_of(kind, source, variant)?) {
             Ok(()) => Ok(true),
             Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(false),
+            Err(e) => Err(e.into()),
+        }
+    }
+}
+
+fn entry_path(root: &Path, kind: &str, source: &ContentHash, variant: &str) -> Result<PathBuf> {
+    valid_part(kind)?;
+    valid_part(variant)?;
+    let h = source.as_str();
+    Ok(root
+        .join(kind)
+        .join(&h[0..2])
+        .join(format!("{h}-{variant}")))
+}
+
+/// Read-only view of a derived cache for read models (decision I6). Constructing it creates no
+/// directory and no file, and it has no write or evict operation. A missing cache is empty.
+pub struct DerivedView {
+    root: PathBuf,
+}
+
+impl DerivedView {
+    pub fn new(root: &Path) -> DerivedView {
+        DerivedView {
+            root: root.to_path_buf(),
+        }
+    }
+
+    pub fn contains(&self, kind: &str, source: &ContentHash, variant: &str) -> Result<bool> {
+        match fs::metadata(entry_path(&self.root, kind, source, variant)?) {
+            Ok(m) => Ok(m.is_file()),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(false),
+            Err(e) => Err(e.into()),
+        }
+    }
+
+    pub fn get(&self, kind: &str, source: &ContentHash, variant: &str) -> Result<Option<Vec<u8>>> {
+        match fs::read(entry_path(&self.root, kind, source, variant)?) {
+            Ok(b) => Ok(Some(b)),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
             Err(e) => Err(e.into()),
         }
     }

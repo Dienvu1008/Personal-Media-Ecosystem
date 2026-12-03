@@ -129,7 +129,7 @@ fn a_1_0_catalog_is_upgraded_in_place_without_losing_data() {
             x.get(0)
         })
         .unwrap();
-    assert_eq!(v, "1.1");
+    assert_eq!(v, SCHEMA_VERSION.to_string());
     drop(r);
     // A reader now works, and reopening the writer changes nothing.
     assert!(CatalogReader::open(&d.db()).is_ok());
