@@ -115,7 +115,11 @@ This also closes part of RR-2: the real B1 reader ran inside the real sandbox on
 11. **No user interface.** 25.H is the core pipeline; browse and the posture display are 25.I.
 12. **Windows only.** `pme_import` and `pme_sandbox` compile to nothing on other platforms.
 
-## 5. Open decision for the Reviewer
+## 5. Decision on photo capture time
+
+**Decided 2026-12-02: P3, no EXIF reader in Phase 01.** The options as they were put to the Reviewer follow.
+
+### Options considered
 
 **Photo capture time (EXIF).** Without a reader, photos get the file modified time labelled "from file time". Options: P1 a hand-written bounded JPEG and TIFF reader for `DateTimeOriginal`, run in the same worker (no dependency, same risk class as B1, needs real-file checks); P2 a published crate (a dependency to review); P3 none in Phase 01. Not implemented until chosen.
 

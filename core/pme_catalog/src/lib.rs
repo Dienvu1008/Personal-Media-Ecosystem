@@ -10,11 +10,15 @@
 //!   with triggers as well.
 
 mod audit;
+mod browse;
 mod error;
 mod import;
 mod model;
 
 pub use audit::{AuditProblem, AuditRecord, AuditSummary, json_string};
+pub use browse::{
+    BrowsePage, BrowseRow, Cursor, LibraryFacts, Listing, MAX_PAGE, minimum_replicas,
+};
 pub use error::{Error, Result};
 pub use import::{
     ImportCommit, MetadataRecord, MetadataStatus, NewMetadata, NewSource, SourceMatch,
@@ -28,7 +32,7 @@ use std::time::Duration;
 
 /// The one place the schema version this software writes is defined. The same value is stored in
 /// the database (`meta.schema_version`).
-pub const SCHEMA_VERSION: SchemaVersion = SchemaVersion { major: 1, minor: 1 };
+pub const SCHEMA_VERSION: SchemaVersion = SchemaVersion { major: 1, minor: 2 };
 
 /// Every schema version in order. A fresh catalog applies all of them; an older catalog applies the
 /// ones it lacks. A MINOR step may only add; it never changes or removes anything that exists.
@@ -40,6 +44,10 @@ const MIGRATIONS: &[(SchemaVersion, &str)] = &[
     (
         SchemaVersion { major: 1, minor: 1 },
         include_str!("../migrations/0002_schema_1_1.sql"),
+    ),
+    (
+        SchemaVersion { major: 1, minor: 2 },
+        include_str!("../migrations/0003_schema_1_2.sql"),
     ),
 ];
 
@@ -257,6 +265,23 @@ macro_rules! read_api {
         /// Recomputes the audit hash chain. A healthy log returns no problems.
         pub fn verify_audit_chain(&self) -> Result<(AuditSummary, Vec<AuditProblem>)> {
             audit::verify(&self.conn)
+        }
+        /// One page of a browse listing (decisions I1 to I4). `after` is the previous page's cursor.
+        pub fn browse_page(
+            &self,
+            listing: Listing,
+            after: Option<&Cursor>,
+            limit: u32,
+        ) -> Result<BrowsePage> {
+            browse::page(&self.conn, listing, after, limit)
+        }
+        #[doc(hidden)]
+        pub fn browse_query_plan(&self, listing: Listing) -> Result<Vec<String>> {
+            browse::page_plan(&self.conn, listing)
+        }
+        /// Counts and recorded facts for the posture display.
+        pub fn library_facts(&self) -> Result<LibraryFacts> {
+            browse::facts(&self.conn)
         }
         pub fn list_audit(&self, after_seq: u64, limit: u32) -> Result<Vec<AuditRecord>> {
             audit::list(&self.conn, after_seq, limit)

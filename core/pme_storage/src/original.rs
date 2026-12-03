@@ -22,6 +22,16 @@ pub struct OriginalStore {
 }
 
 impl OriginalStore {
+    /// Fixed facts about this adapter, also readable without opening a store (read models).
+    pub const CAPABILITIES: Capabilities = Capabilities {
+        write_once: true,
+        server_side_verification: false,
+        authority_epoch_enforcement: false,
+        replicated: false,
+        encrypted_by_application: false,
+        read_only_attribute: true,
+    };
+
     /// Opens or creates the store. Refuses a volume without hard-link support (S4).
     pub fn open(root: &Path) -> Result<OriginalStore> {
         let objects = root.join("sha256");
@@ -263,13 +273,6 @@ impl OriginalObjects for OriginalStore {
     }
 
     fn describe(&self) -> Capabilities {
-        Capabilities {
-            write_once: true,
-            server_side_verification: false,
-            authority_epoch_enforcement: false,
-            replicated: false,
-            encrypted_by_application: false,
-            read_only_attribute: true,
-        }
+        OriginalStore::CAPABILITIES
     }
 }

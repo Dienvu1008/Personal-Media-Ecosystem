@@ -11,7 +11,7 @@
 mod derived;
 mod original;
 
-pub use derived::DerivedStore;
+pub use derived::{DerivedStore, DerivedView};
 pub use original::OriginalStore;
 pub use pme_catalog::ContentHash;
 

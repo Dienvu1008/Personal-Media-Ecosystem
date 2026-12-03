@@ -1,0 +1,18 @@
+[package]
+name = "pme_browse"
+version = "0.1.0"
+description = "Phase 01 browse read models: timeline, other files, thumbnail state and posture display. Read-only."
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+pme_catalog = { path = "../pme_catalog" }
+pme_storage = { path = "../pme_storage" }
+
+[dev-dependencies]
+rusqlite = { version = "0.43.0", features = ["bundled"] }
+
+[lints]
+workspace = true
