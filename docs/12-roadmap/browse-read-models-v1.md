@@ -75,7 +75,11 @@
 - **Photo EXIF: P3, none in Phase 01** (Reviewer, 2026-12-02). Photos keep the file modified time, labelled "from file time".
 - **Before Phase 01 closes:** remove the AppContainer profile on uninstall, and collect every remaining limitation in one place (EXIF, sidecars, non-MP4 containers and others). Both are added to task 25.K.
 
-## 6. Open decisions for the Reviewer
+## 6. Decisions on the open points
+
+**Decided by the Reviewer on 2026-12-02:** (1) thumbnails **T3**, no generated thumbnails in Phase 01, placeholders only; (2) user interface **U2**, no UI in Phase 01, and 01-A4 browse is measured at the read-model API; (3) **revision creation is out of Phase 01**, so the 01-A4 check covers import and browse only. The options as they were put to the Reviewer follow.
+
+### Options considered
 
 1. **Thumbnail decoder.** T1 an image decoding crate inside the sandbox worker (a dependency to review); T2 Windows Imaging Component inside the sandbox worker (no new crate if the raw COM calls are written by hand, which adds `unsafe` code; or the `windows` crate, a new dependency); T3 no generated thumbnails in Phase 01 (placeholders only). Not implemented until chosen.
 2. **User interface.** U1 a minimal Flutter Windows app (choose folder, import with progress, timeline grid, posture panel) in a separate task before 25.J; U2 no UI in Phase 01, with 01-A4 browse measured at the read-model API. Not started until chosen.
