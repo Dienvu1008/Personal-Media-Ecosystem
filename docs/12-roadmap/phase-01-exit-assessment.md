@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Title | Phase 01 exit assessment (task 25.K) |
-| Status | Draft, for Reviewer decision. **Phase 01 exit is not declared by this document** |
+| Status | Draft. Reviewer decisions recorded in section 10 |
 | Version | 0.1.0 |
 | Last updated | 2026-12-04 |
 | Linked requirements | [R19](../../.kiro/specs/personal-media-ecosystem/requirements.md) (19.1, 19.2, 19.11), [R24](../../.kiro/specs/personal-media-ecosystem/requirements.md) (24.6) |
@@ -66,7 +66,7 @@
 | RK-T01 core cannot reach media, background or native APIs | Mitigation (spike) | Windows desktop: met (R1, R2). Mobile and background: re-scoped to later phases (section 19). **Remains open** for those platforms |
 | RK-T02 SQLite does not scale to Large | Verification (01-A4, exit) | Confirmed for Small only (section 4). **Remains open** for Large |
 | RK-T08 a decoder is missing for a format | Phase 01, Phase 06 | Mitigation in place: the file is always kept, a placeholder is shown, and the metadata status records `unsupported` or `file-time-only` (L-11, L-12). **Remains open** for preview quality |
-| RK-S05 parser exploit runs code in the process | Mitigation then verification; isolation before parsing; fuzzing before exit; residual acceptance separate | Isolation done and tested (IS-1 to IS-9; real B1 reader in the real sandbox on 82 and 222 real files). **Fuzzing not done** (L-41): the Reviewer deferred it to this point. **Residual acceptance is a separate Reviewer decision** |
+| RK-S05 parser exploit runs code in the process | Mitigation then verification; isolation before parsing; fuzzing before exit; residual acceptance separate | Isolation done and tested (IS-1 to IS-9, plus registry and named pipes; real B1 reader in the real sandbox on 82 and 222 real files). **Coverage-guided fuzzing done at exit** (section 11): one defect found and fixed, then 173 million clean executions. Retired for Windows desktop; open again for Android and Linux (phase-01-limitations.md section 8). Residual acceptance stays a separate Reviewer decision |
 | RK-P05 Hub blocked by firewall or sleep | Phase 01, later | Not applicable: no Hub in Phase 01. **Deferred** to Phase 02 |
 | RK-C04 Blueprint not validated by an implementation | Acknowledgment with scope restriction | Partly retired for the Phase 01 slice: the domain model, schema rules, storage port, isolation design and test designs were implemented and held. Gaps found and fixed along the way are recorded (role `video`, unknown duration, AppContainer creation race, MP4 fragments) |
 | RK-C03 roadmap ratings and ordering are Assumptions | Verification at exit (re-read at each phase boundary) | Re-read below (section 6.1). The order still holds; four items left Phase 01 and need a place in a later phase |
@@ -82,7 +82,7 @@
 
 | RR | Now |
 |---|---|
-| RR-1 deep fuzzing deferred | Open; decision due now (section 8) |
+| RR-1 deep fuzzing deferred | **Closed**: fuzzed at exit (section 11) |
 | RR-2 isolation shown only with a stand-in worker | **Closed in part**: the real B1 reader ran in the real sandbox on 82 (25.H) and 222 (25.J) real MP4-family files; hostile real-world files not tested |
 | RR-3 Windows-only, same-user isolation | Open by scope (L-40) |
 | RR-4 slow CPU limit | Open; the wall timeout is in product code (L-42) |
@@ -111,3 +111,39 @@
 ## 9. Agent's recommendation
 
 The Phase 01 slice meets its acceptance criteria on the narrowed scope, the three invariants hold in design and in test, and the known gaps are written down. The agent recommends a **conditional PASS**, with the conditions being the Reviewer's answers to items 2 to 6 of section 8, and in particular a recorded decision on fuzzing (RK-S05), which is the one Phase 01 obligation that was deferred rather than done.
+
+## 10. Reviewer decisions (2026-12-04)
+
+| # | Question | Decision |
+|---|---|---|
+| 1 | Phase 01 exit | **Conditional PASS**, as recommended; the conditions are items 2 to 6 |
+| 2 | ADR-002 | **Option A**: Accepted for the shared core on Windows desktop; UI binding and other platforms provisional. ADR-002 and the ADR index are updated |
+| 3 | ADR-006 and RK-T02 | ADR-006 stays `Proposed` with the Small result recorded; RK-T02 open for Large |
+| 4 | ADR-001 | Stays `Proposed` until a UI is built |
+| 5 | RK-S05 fuzzing | **Run coverage-guided fuzzing of `pme_mp4` now.** Result in section 11 |
+| 6 | RK-C03 | **UI and revision creation are Phase 02 prerequisites. Phase 02 may assume Android and Linux** |
+| 7 | Open limitations | **Schedule them**: [phase-01-limitations.md](./phase-01-limitations.md) sections 7 and 8 |
+
+## 11. Coverage-guided fuzzing of `pme_mp4` (decision 5)
+
+| Item | Value |
+|---|---|
+| Tool | cargo-fuzz 0.13.1 with libFuzzer, nightly Rust, AddressSanitizer (MSVC runtime), Windows 11 |
+| Code | [`core/pme_mp4/fuzz`](../../core/pme_mp4/fuzz): a separate workspace, not part of the core build |
+| Targets | `parse_moov` (bytes as a `moov` body) and `read_from` (bytes as a whole file through the seekable path the sandbox worker uses) |
+| Checks beyond "no crash, no hang" | A duration of 0 is never reported; a creation time of 0 is never reported; width and height are set together |
+| Seeds | 145 `moov` boxes and 145 header-only skeletons (`ftyp` and `moov`, no media data) cut read-only from real files of the Reviewer's collection, one group per brand, extension and metadata shape. The corpus is git-ignored and stays on this machine |
+| Limits per input | 256 KB maximum length, 5 s timeout, 2 GB memory |
+
+**Run 1 found a defect within seconds in both targets.** A non-zero duration shorter than 1 ms (for example 1 tick at timescale 90,000) was rounded down and reported as 0 ms, which breaks the rule fixed for E3 (a duration is a positive number or unknown). **Fix:** durations are rounded up to whole milliseconds (`div_ceil`), so a non-zero stored duration is reported as at least 1 ms. Regression assertions were added to `zero_or_all_ones_duration_is_unknown_not_zero`. The change can raise a reported duration by at most 1 ms. Libraries imported before the fix can hold such zero values only for sub-millisecond videos; none was seen in 25.J.
+
+**Run 2, after the fix (30 minutes per target, run in parallel):**
+
+| Target | Executions | Rate | Corpus grown by | Coverage counters at 7 min and at 30 min | Findings |
+|---|---|---|---|---|---|
+| `parse_moov` | 79,704,487 | 44,255 per s | 1,724 inputs | 122 and 122 | **none** |
+| `read_from` | 93,696,691 | 52,024 per s | 1,264 inputs | 136 to 138 and 138 | **none** |
+
+Slowest input under 1 s; peak memory 1,026 MB and 582 MB (most of it the sanitizer's own bookkeeping). Coverage stopped growing early, which fits a small reader (about 160 lines of parsing code).
+
+**Limits.** Line coverage was not measured (`llvm-tools` is not installed). 30 minutes per target is a first campaign, not a continuous one. Only `pme_mp4` was fuzzed; the worker's protocol parser is tested by unit tests only. The fuzz targets are not run in CI, because they need a nightly toolchain.

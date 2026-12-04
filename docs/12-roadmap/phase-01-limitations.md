@@ -56,10 +56,10 @@
 | # | Limitation | Kind | Source |
 |---|---|---|---|
 | L-40 | Isolation (AppContainer without capabilities plus Job Object) is Windows only, same user; not a defence against a kernel exploit or an administrator | A | phase-01-design.md sections 14 and 15 |
-| L-41 | No coverage-guided fuzzing of the MP4 reader; a 300,000-mutant smoke test only. Deep fuzzing is to be reconsidered at Phase 01 exit | D | section 19 |
+| L-41 | The MP4 reader was fuzzed at exit (two targets, 30 minutes each, 173 million executions after one fix); not run continuously or in CI, and line coverage not measured | A | phase-01-exit-assessment.md section 11 |
 | L-42 | The CPU limit acts slowly (7.7 s observed for a 2 s limit); the wall timeout is the dependable bound | A | section 15 |
 | L-43 | A crashing worker may be recorded as timed out; either way the file is `unparseable` and kept | A | RR-5 |
-| L-44 | Registry, named pipes and window-object access from the worker were not tested | O | section 15 |
+| L-44 | Registry and named-pipe access from the worker are now tested and refused (`the_worker_cannot_use_the_registry_or_host_named_pipes`, with unsandboxed controls). Window objects and the clipboard are still untested | O | section 15; section 7 below |
 
 ## 5. Platform footprint and removal
 
@@ -79,3 +79,22 @@
 | L-63 | RD-M and the Large scenario were not run; RK-T02 is not retired for large libraries | O | phase-01-exit-assessment.md |
 | L-64 | The import pipeline is sequential, one sandboxed process per MP4-family file | A | import-pipeline-v1.md section 4 |
 | L-65 | Posture cost grows with the audit log (about 111 ms at 10,585 events) | A | browse-read-models-v1.md section 4 |
+
+## 7. Schedule for the open (O) items (Reviewer request, 2026-12-04)
+
+| # | Item | Scheduled in | Task |
+|---|---|---|---|
+| L-06, L-50, L-51 | Installer for the Windows desktop build, which creates the sandbox footprint on first use and runs `remove_sandbox` on uninstall | Phase 02, with the UI | 26.C |
+| L-34 | Power-loss test of the write-once store and the Catalog (hard power-off of a virtual machine during import, then reconcile) | Phase 02, before the Device sync path writes on Android and Linux | 26.D |
+| L-44 | Registry and named pipes: **done in the Phase 01 close-out**. Window objects and the clipboard: test with the Windows UI, when one exists | Phase 01 close-out (done); Phase 02 for the rest | 26.G |
+| L-63 | RD-M and Large-scenario Catalog runs, and the Hub write-path benchmark that ADR-006 names | Phase 02 Hub on Linux | 26.E |
+
+## 8. Consequences of the Phase 02 platform choice (Android and Linux)
+
+The Reviewer set Phase 02 to assume Android and Linux. Several Phase 01 results are Windows-specific and do not carry over:
+
+1. **Parser isolation** (`pme_sandbox`) uses AppContainer and Job Objects and compiles to nothing elsewhere. Android and Linux each need their own mechanism (for example a seccomp and namespace sandbox on Linux, an isolated service process on Android) and their own IS-1 to IS-9 tests **before any untrusted media is parsed there**. RK-S05 is open again for those platforms.
+2. **The import pipeline** (`pme_import`) is Windows-only for the same reason and must be ported with the sandbox.
+3. **The Original store** needs hard links. ext4 and f2fs support them, but Android's shared media storage is reached through MediaStore and scoped storage, not plain paths. Untested.
+4. **RK-T01** (media-library access and background execution), re-scoped out of Phase 01, becomes a Phase 02 entry item for Android.
+5. **The 01-A4 numbers** are from a Windows desktop on an HDD and say nothing about Android storage speed.
