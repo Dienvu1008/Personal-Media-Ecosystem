@@ -239,3 +239,94 @@ fn a_missing_executable_is_an_error_not_a_hang() {
     });
     assert!(r.is_err());
 }
+
+/// Holds a named pipe server instance open for the life of the value.
+struct PipeServer(windows_sys::Win32::Foundation::HANDLE);
+
+impl PipeServer {
+    #[allow(unsafe_code)] // test helper: the host side of a named pipe
+    fn create(name: &str) -> PipeServer {
+        use std::os::windows::ffi::OsStrExt;
+        use windows_sys::Win32::Storage::FileSystem::PIPE_ACCESS_DUPLEX;
+        use windows_sys::Win32::System::Pipes::*;
+        let full: Vec<u16> = std::ffi::OsStr::new(&format!(r"\\.\pipe\{name}"))
+            .encode_wide()
+            .chain(Some(0))
+            .collect();
+        let h = unsafe {
+            CreateNamedPipeW(
+                full.as_ptr(),
+                PIPE_ACCESS_DUPLEX,
+                PIPE_TYPE_BYTE | PIPE_WAIT,
+                4,
+                4096,
+                4096,
+                0,
+                std::ptr::null(),
+            )
+        };
+        assert!(!h.is_null() && h != windows_sys::Win32::Foundation::INVALID_HANDLE_VALUE);
+        PipeServer(h)
+    }
+}
+
+impl Drop for PipeServer {
+    #[allow(unsafe_code)]
+    fn drop(&mut self) {
+        unsafe { windows_sys::Win32::Foundation::CloseHandle(self.0) };
+    }
+}
+
+/// L-44: the worker cannot read or write the user's registry or connect to a host named pipe.
+#[test]
+fn the_worker_cannot_use_the_registry_or_host_named_pipes() {
+    let e = env();
+    let tag = format!(
+        "PME-SbTest-{}-{}",
+        std::process::id(),
+        N.fetch_add(1, Ordering::SeqCst)
+    );
+    let key = format!(r"Software\{tag}");
+    let added = Command::new("reg")
+        .args([
+            "add",
+            &format!(r"HKCU\{key}"),
+            "/v",
+            "secret",
+            "/d",
+            "x",
+            "/f",
+        ])
+        .output()
+        .unwrap();
+    assert!(added.status.success());
+    let write_key = format!(r"Software\{tag}-written");
+    for (mode, arg) in [
+        ("reg-read", key.as_str()),
+        ("reg-write", write_key.as_str()),
+    ] {
+        assert_eq!(
+            text(&go(&e, &[mode, arg], None, SMALL, 10)),
+            "denied",
+            "{mode}"
+        );
+    }
+    // Controls outside the sandbox.
+    assert_eq!(plain(&e, &["reg-read", &key]), "ok");
+    assert_eq!(plain(&e, &["reg-write", &write_key]), "ok");
+    for k in [&key, &write_key] {
+        let _ = Command::new("reg")
+            .args(["delete", &format!(r"HKCU\{k}"), "/f"])
+            .output();
+    }
+
+    let pipe = format!("pme-sbtest-{tag}");
+    let _server = PipeServer::create(&pipe);
+    assert_eq!(
+        text(&go(&e, &["pipe", &pipe], None, SMALL, 10)),
+        "denied",
+        "pipe"
+    );
+    let _server2 = PipeServer::create(&pipe);
+    assert_eq!(plain(&e, &["pipe", &pipe]), "ok", "control pipe");
+}

@@ -1,6 +1,7 @@
 //! Test helper for `pme_sandbox`: a stand-in worker that reports what it is able to do. It is not
 //! part of the product; the tests launch it through the sandbox and through nothing, and compare.
 #[cfg(windows)]
+#[allow(unsafe_code)] // test helper: registry probes call the Win32 API directly
 fn main() {
     use std::fs::{self, File};
     use std::io::{Read, Write};
@@ -39,6 +40,13 @@ fn main() {
             let addr: SocketAddr = ([127, 0, 0, 1], arg.parse().unwrap_or(1)).into();
             yes(TcpStream::connect_timeout(&addr, Duration::from_millis(1500)).is_ok());
         }
+        "reg-read" => yes(registry(&arg, false)),
+        "reg-write" => yes(registry(&arg, true)),
+        "pipe" => yes(fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(format!(r"\\.\pipe\{arg}"))
+            .is_ok()),
         "spawn" => yes(std::process::Command::new("cmd.exe")
             .args(["/c", "exit", "0"])
             .status()
@@ -76,6 +84,40 @@ fn main() {
         }
         _ => std::process::exit(64),
     }
+}
+
+/// Opens (or, with `write`, creates a subkey under) `HKCU\<subkey>`. True when it succeeds.
+#[cfg(windows)]
+#[allow(unsafe_code)]
+fn registry(subkey: &str, write: bool) -> bool {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::System::Registry::*;
+    let path: Vec<u16> = std::ffi::OsStr::new(subkey)
+        .encode_wide()
+        .chain(Some(0))
+        .collect();
+    let mut key: HKEY = std::ptr::null_mut();
+    let rc = unsafe {
+        if write {
+            RegCreateKeyExW(
+                HKEY_CURRENT_USER,
+                path.as_ptr(),
+                0,
+                std::ptr::null(),
+                REG_OPTION_VOLATILE,
+                KEY_WRITE,
+                std::ptr::null(),
+                &mut key,
+                std::ptr::null_mut(),
+            )
+        } else {
+            RegOpenKeyExW(HKEY_CURRENT_USER, path.as_ptr(), 0, KEY_READ, &mut key)
+        }
+    };
+    if rc == 0 {
+        unsafe { RegCloseKey(key) };
+    }
+    rc == 0
 }
 
 #[cfg(not(windows))]

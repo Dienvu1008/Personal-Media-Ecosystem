@@ -92,7 +92,10 @@ fn parse_mvhd(p: &[u8], out: &mut Mp4Info) -> Result<(), Mp4Error> {
     out.duration_ms = if unknown {
         None
     } else {
-        Some((duration as u128 * 1000 / timescale as u128).min(u64::MAX as u128) as u64)
+        // Rounded up, so a non-zero stored duration is never reported as 0 ms (found by fuzzing:
+        // 1 tick at a timescale above 1000 used to round down to 0).
+        let ms = (duration as u128 * 1000).div_ceil(timescale as u128);
+        Some(ms.min(u64::MAX as u128) as u64)
     };
     out.creation_unix = creation.checked_sub(MAC_TO_UNIX_SECONDS).filter(|&s| s > 0);
     Ok(())
@@ -299,6 +302,13 @@ mod tests {
             Some(1),
             "a real 1 ms duration stays known"
         );
+        assert_eq!(
+            t(mvhd_v0(0, 90_000, 1)),
+            Some(1),
+            "under 1 ms rounds up, never to 0"
+        );
+        assert_eq!(t(mvhd_v0(0, 600, 3001)), Some(5002), "rounded up, not down");
+        assert!(t(mvhd_v1(0, u32::MAX, u64::MAX - 1)).is_some_and(|d| d > 0));
     }
 
     #[test]
