@@ -54,7 +54,7 @@ The run took two parts. Part 1 (import, re-import, reconcile, 01-A2, 01-A3, 01-A
 | **01-A1** checksums unchanged by indexing; open-for-write refused | **PASS** | After the import, a full re-import and a reconcile, all 9,237 stored Originals were re-hashed: 0 mismatched, 0 missing (2,431 s). An open-for-write call was refused on 9,237 of 9,237 Original files. The sandboxed indexer receives only a read-only handle and no path (pme_sandbox tests). The refusal on the files comes from the read-only attribute, which the owner can clear (phase-01-design.md section 11) |
 | **01-A2** equal checksums give separate assets | **PASS** | 10,500 files imported gave 10,500 assets and 9,237 stored objects. 1,217 objects are shared by 2,480 assets; none was merged. The synthetic test `equal_bytes_are_separate_assets_sharing_one_object` and the catalog tests T-ID1 also pass |
 | **01-A3** failed tier assignment does not commit; no asset without a tier | **PASS** | On the real library: 0 assets without a valid tier, 0 assets without an Original, 0 integrity violations. The fault-injection tests (`failed_commit_leaves_nothing_behind`, `a_fault_at_the_last_step_rolls_back_every_table`) and the `NOT NULL` tier column pass |
-| **01-A4** import and browse at RD-S counts, p95 targets | **FAIL (one of three thresholds)** | See the table below |
+| **01-A4** import and browse at RD-S counts, p95 targets | **PASS under the revised video threshold of section 7** (FAIL against the original absolute 10 s) | See the table below and section 7 |
 | **01-A5** sources byte-identical | **PASS** | 10,500 of 10,500 selected sources re-hashed after both parts: all equal to the hash taken during import, with unchanged size and modified time; 0 changed, 0 unreadable (100% of files, not a sample) |
 
 ### 01-A4 detail
@@ -64,7 +64,7 @@ The run took two parts. Part 1 (import, re-import, reconcile, 01-A2, 01-A3, 01-A
 | Browse: page of 100, warm, 1,000 requests at random pages after 200 warm-up requests | p95 at most 300 ms | p50 3.18 ms, **p95 4.27 ms**, max 7.19 ms (105 pages, 10,500 items) | PASS |
 | Ingest, photos (all 10,000) | p95 at most 2 s | p50 291 ms, **p95 957 ms**, max 5,657 ms | PASS |
 | Ingest, photos of at least 4 MB (1,966) | p95 at most 2 s (informative) | p50 410 ms, p95 1,331 ms | within |
-| Ingest, videos of 300 to 500 MB (20) | p95 at most 10 s | p50 13,367 ms, **p95 16,151 ms**, max 18,992 ms | **FAIL**, 1.6 times the threshold (below the 10 times stop condition) |
+| Ingest, videos of 300 to 500 MB (20) | Original: p95 at most 10 s. Revised (section 7): p95 at most 2.0 times the p95 of a plain copy of the same files on the same disks | p50 13,367 ms, **p95 16,151 ms**, max 18,992 ms; ratio to the plain-copy p95 (10,029 ms) **1.61** | Original: FAIL (1.6 times). **Revised: PASS** |
 | Ingest, other videos (480, under 300 MB) | none | p50 2,315 ms, p95 8,696 ms | reported |
 | Import overall | none | 10,500 files, 81.84 GB in 5,973 s (13.7 MB/s of source) | reported |
 | Re-import of the same selection | none | 0 imported, 10,500 already imported, 21.9 s | reported |
@@ -97,4 +97,19 @@ On this disk a plain copy of a 300 to 500 MB file already takes about 10 s at p9
 
 ## 6. Status
 
-Task 25.J ran. 01-A1, 01-A2, 01-A3 and 01-A5 pass. 01-A4 fails on one of its three thresholds (300 to 500 MB video ingest, p95 16.2 s against 10 s). The Reviewer decides how to treat it. Task 25.K has not been started.
+Task 25.J ran. 01-A1, 01-A2, 01-A3 and 01-A5 pass. 01-A4 passes under the revised video threshold of section 7 and fails against the original absolute 10 s, which is recorded. The scratch library was deleted on 2026-12-04 at the Reviewer's request.
+
+## 7. Revised video ingest threshold (Reviewer decision (c), 2026-12-04)
+
+The Reviewer chose to change the threshold to fit the actual reference hardware, with a reason.
+
+**Threshold for Phase 01.** On the reference machine, the p95 ingest time of the 300 to 500 MB video sample must be at most **2.0 times the p95 of a plain file copy of the same files between the same disks**, measured in the same session.
+
+**Reason.**
+1. A plain copy of these files on this disk already takes 10.0 s at p95 (section 4), so the absolute 10 s cannot be met here by any design that copies the bytes. The absolute value came from the PM profile, which assumes a 150 MB/s disk (HT-2), and is a Low-confidence judgment (A-SB01).
+2. A plain copy reads the source once and writes once. Put reads the source once, writes once and reads the staged copy back once (S3), so about 1.5 times a copy is the cost of the integrity design itself. The factor 2.0 leaves room for hashing, the Catalog commit and the sandboxed metadata worker, and still fails a design that adds a further full pass over the bytes.
+3. A relative threshold measures the importer, not the disk, so it carries over to other hardware.
+
+**Result.** 16,151 ms against a plain-copy p95 of 10,029 ms: ratio **1.61**, **PASS**. The plain-copy baseline was measured after part 2, when some files may have been in the file cache; a faster baseline makes the ratio larger, so this can only make the check stricter.
+
+**What stays.** The absolute 10 s at p95 for a 400 MB video remains the target for hardware that meets the PM profile, and is to be re-measured there (for example in Phase 02 on the Hub). The original FAIL against it is part of the record (L-61).

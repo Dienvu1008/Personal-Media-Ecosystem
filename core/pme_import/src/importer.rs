@@ -16,7 +16,8 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 static RUN_SEQ: AtomicU64 = AtomicU64::new(0);
 
 const REPLICA_LOCATION: &str = "local-primary";
-const CONTAINER_NAME: &str = "pme.phase01.parser";
+/// Name of the AppContainer profile used by the parser worker unless `ImportOptions` says otherwise.
+pub const CONTAINER_NAME: &str = "pme.phase01.parser";
 const EXTRACTOR_MP4: &str = "b1-mp4/0.1";
 const EXTRACTOR_FILE_TIME: &str = "file-time";
 
@@ -67,6 +68,8 @@ pub struct ImportOptions {
     pub parse_metadata: bool,
     pub limits: Limits,
     pub worker_wall: Duration,
+    /// AppContainer profile name. Tests use their own so they cannot disturb each other.
+    pub sandbox_profile: String,
 }
 
 impl Default for ImportOptions {
@@ -77,6 +80,7 @@ impl Default for ImportOptions {
             parse_metadata: true,
             limits: Limits::DEFAULT,
             worker_wall: Duration::from_secs(30),
+            sandbox_profile: CONTAINER_NAME.to_string(),
         }
     }
 }
@@ -165,7 +169,11 @@ fn now_ms() -> u128 {
         .unwrap_or(0)
 }
 
-fn deploy_worker(library: &Path, worker_source: &Path) -> std::result::Result<Sandbox, String> {
+fn deploy_worker(
+    library: &Path,
+    worker_source: &Path,
+    profile: &str,
+) -> std::result::Result<Sandbox, String> {
     let dir = library.join("sandbox").join("tool");
     fs::create_dir_all(&dir).map_err(|e| format!("cannot create tool folder: {e}"))?;
     let exe = dir.join("pme_worker.exe");
@@ -176,7 +184,7 @@ fn deploy_worker(library: &Path, worker_source: &Path) -> std::result::Result<Sa
     if !same {
         fs::copy(worker_source, &exe).map_err(|e| format!("cannot install worker: {e}"))?;
     }
-    let container = Container::ensure(CONTAINER_NAME).map_err(|e| e.to_string())?;
+    let container = Container::ensure(profile).map_err(|e| e.to_string())?;
     container
         .grant_read_execute(&dir)
         .map_err(|e| e.to_string())?;
@@ -194,7 +202,7 @@ impl Importer {
         fs::create_dir_all(library)?;
         let catalog = CatalogWriter::open(&library.join("catalog.db"))?;
         let store = OriginalStore::open(&library.join("originals"))?;
-        let sandbox = deploy_worker(library, worker_source);
+        let sandbox = deploy_worker(library, worker_source, &options.sandbox_profile);
         Ok(Importer {
             catalog,
             store,
