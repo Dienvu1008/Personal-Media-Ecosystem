@@ -105,6 +105,8 @@ pub enum FileOutcome {
 pub struct FileReport {
     pub path: PathBuf,
     pub outcome: FileOutcome,
+    /// Wall time spent on this file, from the first read to the commit (or the failure).
+    pub elapsed: Duration,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -224,24 +226,55 @@ impl Importer {
             RUN_SEQ.fetch_add(1, Ordering::SeqCst)
         );
         let found = discover::discover(folder)?;
+        self.run_import(run_id, folder, found.files, found.skipped)
+    }
+
+    /// Imports exactly the given files, for example a selection made by the user. Each path must be
+    /// a regular file; anything else is reported as a skipped entry. `label` names the selection in
+    /// the report and the audit log. Files are only read.
+    pub fn import_files(&mut self, label: &Path, files: &[PathBuf]) -> Result<ImportReport> {
+        let run_id = format!(
+            "run-{}-{}",
+            now_ms(),
+            RUN_SEQ.fetch_add(1, Ordering::SeqCst)
+        );
+        let mut found = Vec::new();
+        let mut skipped = Vec::new();
+        for f in files {
+            match discover::stat_file(f) {
+                Ok(x) => found.push(x),
+                Err(e) => skipped.push((f.clone(), e.to_string())),
+            }
+        }
+        self.run_import(run_id, label, found, skipped)
+    }
+
+    fn run_import(
+        &mut self,
+        run_id: String,
+        label: &Path,
+        files: Vec<Found>,
+        skipped: Vec<(PathBuf, String)>,
+    ) -> Result<ImportReport> {
         self.catalog.append_audit(
             "import.started",
             &run_id,
             &format!(
                 "{{\"folder\":{},\"files\":{},\"deep_check\":{}}}",
-                json_string(&folder.display().to_string()),
-                found.files.len(),
+                json_string(&label.display().to_string()),
+                files.len(),
                 self.options.deep_check
             ),
         )?;
         let mut report = ImportReport {
             run_id: run_id.clone(),
-            folder: folder.to_path_buf(),
+            folder: label.to_path_buf(),
             files: Vec::new(),
-            skipped_entries: found.skipped,
+            skipped_entries: skipped,
             counts: Counts::default(),
         };
-        for file in &found.files {
+        for file in &files {
+            let started = std::time::Instant::now();
             let outcome = match self.import_one(file, &run_id) {
                 Ok(o) => o,
                 Err(reason) => {
@@ -261,6 +294,7 @@ impl Importer {
             report.files.push(FileReport {
                 path: file.path.clone(),
                 outcome,
+                elapsed: started.elapsed(),
             });
         }
         let c = &report.counts;

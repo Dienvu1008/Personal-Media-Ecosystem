@@ -88,6 +88,23 @@ fn walk(dir: &Path, out: &mut Discovery) {
     }
 }
 
+/// Stats one path for import. Links and junctions are refused, like in folder discovery.
+pub fn stat_file(path: &Path) -> io::Result<Found> {
+    let path = std::path::absolute(path)?;
+    let m = fs::symlink_metadata(&path)?;
+    if m.file_type().is_symlink() {
+        return Err(io::Error::other("link or junction not followed"));
+    }
+    if !m.is_file() {
+        return Err(io::Error::other("not a regular file"));
+    }
+    Ok(Found {
+        size: m.len(),
+        mtime_ns: mtime_ns(&m)?,
+        path,
+    })
+}
+
 /// `1970-01-01T00:00:00Z` style text from Unix seconds (no external date library).
 pub fn rfc3339_from_unix(secs: i64) -> String {
     let days = secs.div_euclid(86_400);
