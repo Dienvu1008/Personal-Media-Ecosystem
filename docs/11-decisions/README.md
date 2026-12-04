@@ -75,7 +75,7 @@ The mapping covers all topics of Requirement 18.2. The status column repeats the
 | ADR | Topic | Primary requirement(s) | Status |
 |---|---|---|---|
 | ADR-001 | UI technology | R6 | Proposed |
-| ADR-002 | Shared core technology | R6 | Proposed |
+| ADR-002 | Shared core technology | R6 | Accepted |
 | ADR-003 | Local-first versus cloud | R1, R8 | Accepted |
 | ADR-004 | Hub versus peer-to-peer | R2, R7 | Accepted |
 | ADR-005 | Modular monolith versus microservices | R7 | Accepted |

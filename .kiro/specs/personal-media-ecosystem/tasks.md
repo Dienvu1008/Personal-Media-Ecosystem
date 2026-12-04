@@ -475,9 +475,20 @@ Task order follows the design's Phase 00 document production order and the appro
   - [x] 25.H Implement import pipeline (folder discovery, file type validation, metadata extraction, ingest gate, tier assignment, audit event). Implemented in core/pme_import, pme_sandbox, pme_mp4 and catalog schema 1.1; results in docs/12-roadmap/import-pipeline-v1.md; awaiting Reviewer review before 25.I
   - [x] 25.I Implement browse read models (timeline projection, thumbnail cache; non-writer; posture display). Implemented in core/pme_browse and catalog schema 1.2; thumbnail generation and UI await Reviewer decisions; results in docs/12-roadmap/browse-read-models-v1.md
   - [x] 25.J Execute tests 01-A1 to 01-A5 and document results. 01-A1, 01-A2, 01-A3, 01-A5 PASS; 01-A4 FAIL on 300-500 MB video ingest (p95 16.2 s vs 10 s); results in docs/12-roadmap/acceptance-phase-01.md
-  - [ ] 25.K Phase 01 exit assessment (assessment written in docs/12-roadmap/phase-01-exit-assessment.md; exit not declared, awaiting Reviewer decisions)
+  - [x] 25.K Phase 01 exit assessment. Reviewer decision 2026-12-04: conditional PASS; conditions recorded and met (docs/12-roadmap/phase-01-exit-assessment.md sections 10 and 11)
     - [x] 25.K.1 Remove the AppContainer profile and the sandbox tool folder on uninstall (Reviewer request 2026-12-02). pme_import::remove_sandbox and the pme_remove_sandbox tool; tested
     - [x] 25.K.2 Collect every remaining Phase 01 limitation in one document (EXIF, sidecars, non-MP4 containers, thumbnails, UI and others) (Reviewer request 2026-12-02). docs/12-roadmap/phase-01-limitations.md
+    - [x] 25.K.3 Record the Reviewer decisions at Phase 01 exit (conditional PASS; ADR-002 Accepted scoped; ADR-001 and ADR-006 Proposed; Phase 02 on Android and Linux) and schedule the open limitations
+    - [x] 25.K.4 Close L-44 for the registry and named pipes (sandbox test with controls)
+    - [x] 25.K.5 Coverage-guided fuzzing of pme_mp4 (RK-S05): one defect found and fixed (sub-millisecond duration reported as 0), then 173 million clean executions
+- [ ] 26. Phase 02 prerequisites and items scheduled at the Phase 01 exit (Reviewer decisions 2026-12-04; Phase 02 assumes Android and Linux; not started)
+  - [ ] 26.A User interface, with the ADR-001 decision (Phase 02 prerequisite)
+  - [ ] 26.B Revision creation in the Catalog and its acceptance check (Phase 02 prerequisite; left 01-A4)
+  - [ ] 26.C Windows desktop installer that runs remove_sandbox on uninstall (L-06, L-50, L-51)
+  - [ ] 26.D Power-loss test of the store and the Catalog in a virtual machine (L-34)
+  - [ ] 26.E RD-M and Large-scenario Catalog runs and the Hub write-path benchmark (L-63, ADR-006, RK-T02)
+  - [ ] 26.F Port the core to Linux and Android with a parser-isolation mechanism per platform and IS-1 to IS-9 tests before any parsing there (L-01, RK-S05, RK-T01)
+  - [ ] 26.G Window-object and clipboard isolation tests with the Windows UI (rest of L-44)
 ## Notes
 
 - Tasks marked with `*` are optional document, schema or calculation checks and can be skipped for a faster first pass.

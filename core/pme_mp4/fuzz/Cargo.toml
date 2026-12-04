@@ -1,0 +1,33 @@
+[package]
+name = "pme_mp4-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+
+[package.metadata]
+cargo-fuzz = true
+
+# A workspace of its own: it builds with a nightly toolchain and sanitizer flags and must not
+# take part in the core workspace build.
+[workspace]
+members = ["."]
+
+[dependencies]
+libfuzzer-sys = "0.4"
+
+[dependencies.pme_mp4]
+path = ".."
+
+[[bin]]
+name = "parse_moov"
+path = "fuzz_targets/parse_moov.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "read_from"
+path = "fuzz_targets/read_from.rs"
+test = false
+doc = false
+bench = false
