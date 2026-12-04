@@ -36,6 +36,65 @@
 | Source and library disk | Drive D: Seagate ST1750LM000 HN-M171RAD, 1.75 TB, HDD, SATA, NTFS |
 | Build | Rust 1.98.0, release profile |
 
-## 3. Status
+## 3. Dataset as run
 
-Method written. The run and its results follow.
+| Item | Value |
+|---|---|
+| Files | 10,500: 10,000 photos (`jpg` 9,849, `png` 53, `jpeg` 50, `bmp` 29, `gif` 18, `webp` 1) and 500 videos (`avi` 220, `mp4` 212, `mpg` 39, `mov` 9, `mkv` 8, `flv` 6, `webm` 5, `3gp` 1) |
+| Size | 81.84 GB of source files in 159 folders; 77.34 GB stored, because 1,217 objects are shared by 2,480 assets with equal bytes |
+| Selection list | SHA-256 `a867b5cb0df0b2ecb2c209866892b452a40d2be66310ee176536ada95086f224` (list kept outside the repository) |
+| Difference from RD-S | Same counts as RD-S, about one third of its bytes (RD-S is sized at about 250 GB). Photos average 1.9 MB, not 5 MB. The video mix is whatever the collection holds |
+
+## 4. Results
+
+The run took two parts. Part 1 (import, re-import, reconcile, 01-A2, 01-A3, 01-A1) ran for 8,467 s and was then stopped from outside while the agent's session was interrupted, before 01-A4 browse and 01-A5. Part 2 repeated only the read-only checks on the same library with `phase01_acceptance --checks` (3,010 s). Part 2 takes the "before" size and modified time of each source from the record the importer made while reading it, and the hash it computed then.
+
+| Criterion | Result | Evidence |
+|---|---|---|
+| **01-A1** checksums unchanged by indexing; open-for-write refused | **PASS** | After the import, a full re-import and a reconcile, all 9,237 stored Originals were re-hashed: 0 mismatched, 0 missing (2,431 s). An open-for-write call was refused on 9,237 of 9,237 Original files. The sandboxed indexer receives only a read-only handle and no path (pme_sandbox tests). The refusal on the files comes from the read-only attribute, which the owner can clear (phase-01-design.md section 11) |
+| **01-A2** equal checksums give separate assets | **PASS** | 10,500 files imported gave 10,500 assets and 9,237 stored objects. 1,217 objects are shared by 2,480 assets; none was merged. The synthetic test `equal_bytes_are_separate_assets_sharing_one_object` and the catalog tests T-ID1 also pass |
+| **01-A3** failed tier assignment does not commit; no asset without a tier | **PASS** | On the real library: 0 assets without a valid tier, 0 assets without an Original, 0 integrity violations. The fault-injection tests (`failed_commit_leaves_nothing_behind`, `a_fault_at_the_last_step_rolls_back_every_table`) and the `NOT NULL` tier column pass |
+| **01-A4** import and browse at RD-S counts, p95 targets | **FAIL (one of three thresholds)** | See the table below |
+| **01-A5** sources byte-identical | **PASS** | 10,500 of 10,500 selected sources re-hashed after both parts: all equal to the hash taken during import, with unchanged size and modified time; 0 changed, 0 unreadable (100% of files, not a sample) |
+
+### 01-A4 detail
+
+| Operation | Threshold | Measured | Verdict |
+|---|---|---|---|
+| Browse: page of 100, warm, 1,000 requests at random pages after 200 warm-up requests | p95 at most 300 ms | p50 3.18 ms, **p95 4.27 ms**, max 7.19 ms (105 pages, 10,500 items) | PASS |
+| Ingest, photos (all 10,000) | p95 at most 2 s | p50 291 ms, **p95 957 ms**, max 5,657 ms | PASS |
+| Ingest, photos of at least 4 MB (1,966) | p95 at most 2 s (informative) | p50 410 ms, p95 1,331 ms | within |
+| Ingest, videos of 300 to 500 MB (20) | p95 at most 10 s | p50 13,367 ms, **p95 16,151 ms**, max 18,992 ms | **FAIL**, 1.6 times the threshold (below the 10 times stop condition) |
+| Ingest, other videos (480, under 300 MB) | none | p50 2,315 ms, p95 8,696 ms | reported |
+| Import overall | none | 10,500 files, 81.84 GB in 5,973 s (13.7 MB/s of source) | reported |
+| Re-import of the same selection | none | 0 imported, 10,500 already imported, 21.9 s | reported |
+| Posture | none | p50 111 ms, max 118 ms (10,585 audit events) | reported |
+
+Network (N2): no dependency or product source uses the network (section 1, J4). Revision creation: out of Phase 01 scope (phase-01-design.md section 23). Cold browse run: skipped (J5). One observation instead: the first full listing of all 105 pages after the long run took about 58 s, with the Catalog not in the file cache; this is not a measured page time.
+
+### Diagnosis of the video result (not a gated measurement)
+
+The same 20 videos, measured again right after part 2:
+
+| Setup | p50 | p95 | max |
+|---|---|---|---|
+| Importer, source on D (HDD), library on D (the gated run) | 13.4 s | 16.2 s | 19.0 s |
+| Importer, source on D (HDD), library on C (SSD) | 6.2 s | 10.8 s | 15.2 s |
+| Plain file copy, D to D, no hashing and no read-back | 7.5 s | 10.0 s | 11.0 s |
+
+On this disk a plain copy of a 300 to 500 MB file already takes about 10 s at p95, so the 10 s threshold cannot be met on the D drive by any design that copies the bytes. The importer costs about 1.6 times a plain copy because it also reads the staged copy back and hashes it (decision S3 of storage-driver-v1). With the library on the SSD it comes within 8% of the threshold. The threshold comes from the PM profile, whose disk is assumed to do 150 MB/s (HT-2); this HDD delivers far less. The source of the threshold is a Low-confidence judgment (A-SB01).
+
+## 5. Limits of this evidence
+
+1. One machine, one dataset from one collection; counts match RD-S but bytes are about a third.
+2. The library shares the HDD with its sources (J3), the slow case.
+3. Network on during the run (N2); no measurement with the adapter disabled.
+4. No cold browse measurement (J5).
+5. Ingest timings are per file in a sequential run; the file cache state of each source was not controlled (most sources had not been read recently; RAM is 15.8 GB against 81.84 GB of sources).
+6. Part 1 was stopped from outside before its last two checks; part 2 used the importer's recorded size, time and hash as the "before" values for 01-A5, and did not see the sources before the import began.
+7. The diagnostic runs happened after part 2 had just read every source, so some of those files may have been in the file cache.
+8. The scratch library (77 GB on drive D) still exists for review.
+
+## 6. Status
+
+Task 25.J ran. 01-A1, 01-A2, 01-A3 and 01-A5 pass. 01-A4 fails on one of its three thresholds (300 to 500 MB video ingest, p95 16.2 s against 10 s). The Reviewer decides how to treat it. Task 25.K has not been started.

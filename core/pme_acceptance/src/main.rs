@@ -2,6 +2,9 @@
 //!
 //! `phase01_acceptance <worker.exe> <new library folder> <selection.txt> <report.txt>`
 //!
+//! `phase01_acceptance --checks <existing library> <selection.txt> <report.txt>` repeats only the
+//! read-only checks (01-A4 browse and 01-A5) on a library built by an earlier full run.
+//!
 //! `selection.txt` holds one absolute source path per line. Sources are only read. The report holds
 //! aggregates only: no path, no file name. Method: docs/12-roadmap/acceptance-phase-01.md.
 
@@ -30,6 +33,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     use std::time::{Duration, Instant, SystemTime};
 
     let a: Vec<String> = std::env::args().collect();
+    if a.len() == 5 && a[1] == "--checks" {
+        return checks(Path::new(&a[2]), Path::new(&a[3]), Path::new(&a[4]));
+    }
     if a.len() != 5 {
         return Err(
             "usage: phase01_acceptance <worker.exe> <new library> <selection.txt> <report.txt>"
@@ -390,5 +396,167 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     ));
     let mut out = File::create(&report_path)?;
     out.write_all(report.as_bytes())?;
+    Ok(())
+}
+
+/// Read-only checks on an existing library: 01-A4 browse and 01-A5. For 01-A5 the "before" values
+/// are the size and modified time the importer recorded in `media_source` when it read each file,
+/// and the hash it computed while reading; a source whose size or time changed is not found by the
+/// lookup and is counted as changed.
+#[cfg(windows)]
+fn checks(
+    library: &std::path::Path,
+    selection: &std::path::Path,
+    report_path: &std::path::Path,
+) -> Result<(), Box<dyn std::error::Error>> {
+    use pme_browse::Library;
+    use pme_catalog::{CatalogReader, ContentHash};
+    use sha2::{Digest, Sha256};
+    use std::fs::{self, File};
+    use std::io::{Read, Write};
+    use std::path::PathBuf;
+    use std::time::Instant;
+
+    let started_all = Instant::now();
+    let mut report = String::new();
+    let mut line = |s: String| {
+        eprintln!("[{:>7.1} s] {s}", started_all.elapsed().as_secs_f64());
+        report.push_str(&s);
+        report.push('\n');
+    };
+    let files: Vec<PathBuf> = fs::read_to_string(selection)?
+        .lines()
+        .filter(|l| !l.trim().is_empty())
+        .map(PathBuf::from)
+        .collect();
+    line(format!("checks mode: {} selected files", files.len()));
+
+    // ---- 01-A4 browse (same method as the full run) ---------------------------------------------
+    let browse = Library::open(library)?;
+    let mut cursors: Vec<Option<String>> = vec![None];
+    let mut cur: Option<String> = None;
+    let mut listed = 0usize;
+    loop {
+        let p = browse.timeline(cur.as_deref(), 100)?;
+        listed += p.items.len();
+        match p.next {
+            Some(n) => {
+                cursors.push(Some(n.clone()));
+                cur = Some(n);
+            }
+            None => break,
+        }
+        if cursors.len() > 1_000_000 {
+            return Err("paging does not end".into());
+        }
+    }
+    let others = browse.other_files(None, 500)?.items.len();
+    let mut seed = 0x9E37_79B9_7F4A_7C15u64;
+    let mut rnd = || {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        seed
+    };
+    for _ in 0..200 {
+        let i = (rnd() % cursors.len() as u64) as usize;
+        browse.timeline(cursors[i].as_deref(), 100)?;
+    }
+    let mut ms = Vec::new();
+    for _ in 0..1000 {
+        let i = (rnd() % cursors.len() as u64) as usize;
+        let t = Instant::now();
+        browse.timeline(cursors[i].as_deref(), 100)?;
+        ms.push(t.elapsed().as_secs_f64() * 1000.0);
+    }
+    ms.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    let rank = (0.95 * ms.len() as f64).ceil() as usize;
+    line(format!(
+        "01-A4 browse: {listed} timeline items in {} pages, {others} other files; page of 100, warm, n={} p50={:.2} ms p95={:.2} ms max={:.2} ms",
+        cursors.len(),
+        ms.len(),
+        ms[ms.len() / 2],
+        ms[rank - 1],
+        ms[ms.len() - 1]
+    ));
+    let mut post = Vec::new();
+    let mut posture = browse.posture()?;
+    for _ in 0..20 {
+        let t = Instant::now();
+        posture = browse.posture()?;
+        post.push(t.elapsed().as_secs_f64() * 1000.0);
+    }
+    post.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    line(format!(
+        "posture: p50 {:.0} ms max {:.0} ms; timeline {} other {} not shown {} objects {} bytes {} below minimum {} of {} statements {} audit events {} chain ok {}",
+        post[10],
+        post[19],
+        posture.timeline_assets,
+        posture.other_files,
+        posture.not_shown,
+        posture.stored_objects,
+        posture.stored_bytes,
+        posture.tiers.iter().map(|x| x.below_minimum).sum::<u64>(),
+        posture.tiers.iter().map(|x| x.assets).sum::<u64>(),
+        posture.statements.len(),
+        posture.audit_events,
+        posture.audit_chain_ok
+    ));
+    let meta: Vec<String> = posture
+        .metadata
+        .iter()
+        .map(|(s, n)| format!("{}={n}", s.as_str()))
+        .collect();
+    line(format!("metadata statuses: {}", meta.join(" ")));
+
+    // ---- 01-A5 ------------------------------------------------------------------------------------
+    let catalog = CatalogReader::open(&library.join("catalog.db"))?;
+    let t = Instant::now();
+    let (mut equal, mut changed, mut unreadable) = (0u64, 0u64, 0u64);
+    let mut buf = vec![0u8; 1 << 20];
+    for p in &files {
+        let text = p.display().to_string();
+        let Ok(m) = fs::metadata(p) else {
+            unreadable += 1;
+            continue;
+        };
+        let mtime = pme_import::discover::mtime_ns(&m)?;
+        let Some(found) = catalog.find_unchanged_source(&text, m.len(), mtime)? else {
+            changed += 1;
+            continue;
+        };
+        let Some(asset) = catalog.get_asset(&found.asset_id)? else {
+            changed += 1;
+            continue;
+        };
+        let stored: &ContentHash = &asset.components[0].0;
+        let Ok(mut f) = File::open(p) else {
+            unreadable += 1;
+            continue;
+        };
+        let mut h = Sha256::new();
+        loop {
+            let n = f.read(&mut buf)?;
+            if n == 0 {
+                break;
+            }
+            h.update(&buf[..n]);
+        }
+        let hex: String = h.finalize().iter().map(|x| format!("{x:02x}")).collect();
+        if &ContentHash::parse(&hex)? == stored {
+            equal += 1;
+        } else {
+            changed += 1;
+        }
+    }
+    line(format!(
+        "01-A5: sources byte-identical with unchanged size and modified time {equal}; changed {changed}; unreadable {unreadable}; hashed in {:.1} s",
+        t.elapsed().as_secs_f64()
+    ));
+    line(format!(
+        "total elapsed {:.1} s",
+        started_all.elapsed().as_secs_f64()
+    ));
+    File::create(report_path)?.write_all(report.as_bytes())?;
     Ok(())
 }
