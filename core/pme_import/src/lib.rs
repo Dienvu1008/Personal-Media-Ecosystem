@@ -10,8 +10,10 @@ pub mod classify;
 pub mod discover;
 mod importer;
 pub mod protocol;
+pub mod uninstall;
 
 pub use importer::{
-    Counts, Error, FileOutcome, FileReport, ImportOptions, ImportReport, Importer, Reconciliation,
-    Result,
+    CONTAINER_NAME, Counts, Error, FileOutcome, FileReport, ImportOptions, ImportReport, Importer,
+    Reconciliation, Result,
 };
+pub use uninstall::{RemovalError, SandboxRemoval, remove_sandbox};

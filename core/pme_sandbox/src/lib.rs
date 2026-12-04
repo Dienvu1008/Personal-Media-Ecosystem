@@ -141,13 +141,70 @@ impl Container {
         &self.sid_string
     }
 
-    /// Removes the profile from the machine. Tests use this; the product keeps the profile.
+    /// Removes this profile from the machine (see `delete_profile_named`).
     pub fn delete_profile(&self) {
         unsafe {
             DeleteAppContainerProfile(self.name.as_ptr());
         }
     }
+}
 
+/// HRESULT_FROM_WIN32(ERROR_NOT_FOUND) and HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND).
+const E_NOT_FOUND: [i32; 2] = [0x8007_0490_u32 as i32, 0x8007_0002_u32 as i32];
+
+/// Removes an AppContainer profile by name: its registry mapping and its folder under
+/// `%LOCALAPPDATA%\Packages`. Returns `Ok(false)` when no such profile existed.
+pub fn delete_profile_named(name: &str) -> Result<bool> {
+    let existed = profile_exists(name)?;
+    let hr = unsafe { DeleteAppContainerProfile(wide(name).as_ptr()) };
+    if hr != 0 && !E_NOT_FOUND.contains(&hr) {
+        return Err(Error::Os("DeleteAppContainerProfile", hr as u32));
+    }
+    if profile_exists(name)? {
+        return Err(Error::Os("DeleteAppContainerProfile left the profile", 0));
+    }
+    Ok(existed)
+}
+
+/// The profile SID for a name, derived without creating anything.
+pub fn sid_for_name(name: &str) -> Result<String> {
+    let wname = wide(name);
+    unsafe {
+        let mut sid: PSID = null_mut();
+        let hr = DeriveAppContainerSidFromAppContainerName(wname.as_ptr(), &mut sid);
+        if hr != 0 {
+            return Err(Error::Os(
+                "DeriveAppContainerSidFromAppContainerName",
+                hr as u32,
+            ));
+        }
+        let mut p: *mut u16 = null_mut();
+        let ok = ConvertSidToStringSidW(sid, &mut p);
+        FreeSid(sid);
+        if ok == 0 {
+            return Err(last("ConvertSidToStringSidW"));
+        }
+        let mut len = 0;
+        while *p.add(len) != 0 {
+            len += 1;
+        }
+        let s = String::from_utf16_lossy(std::slice::from_raw_parts(p, len));
+        LocalFree(p as _);
+        Ok(s)
+    }
+}
+
+/// Whether a profile of this name is registered for the current user. Reads the registry only.
+pub fn profile_exists(name: &str) -> Result<bool> {
+    let key = format!(
+        r"HKCU\Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppContainer\Mappings\{}",
+        sid_for_name(name)?
+    );
+    let out = Command::new("reg").args(["query", &key]).output()?;
+    Ok(out.status.success())
+}
+
+impl Container {
     /// Gives the container read and execute rights on `dir` and everything created in it later.
     /// Phase 01 uses `icacls`; a direct security API call is a later improvement.
     pub fn grant_read_execute(&self, dir: &Path) -> Result<()> {

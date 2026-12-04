@@ -11,6 +11,10 @@ rust-version.workspace = true
 name = "pme_worker"
 path = "src/bin/pme_worker.rs"
 
+[[bin]]
+name = "pme_remove_sandbox"
+path = "src/bin/pme_remove_sandbox.rs"
+
 [dependencies]
 pme_catalog = { path = "../pme_catalog" }
 pme_storage = { path = "../pme_storage" }

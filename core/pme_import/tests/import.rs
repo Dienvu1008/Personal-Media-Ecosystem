@@ -908,3 +908,95 @@ fn a_file_selection_imports_exactly_those_files() {
         "{rest:#?}"
     );
 }
+
+fn own_profile(tag: &str) -> ImportOptions {
+    ImportOptions {
+        sandbox_profile: format!("pme.test.{tag}.{}", std::process::id()),
+        ..Default::default()
+    }
+}
+
+/// 25.K.1: uninstall removes the sandbox folder and the AppContainer profile, and nothing else.
+#[test]
+fn removing_the_sandbox_leaves_the_library_intact() {
+    let a = Area::new();
+    write(&a.src().join("v.mp4"), &mp4());
+    write(&a.src().join("p.jpg"), &jpeg(1));
+    let opts = own_profile("uninstall");
+    let profile = opts.sandbox_profile.clone();
+    {
+        let mut imp = a.importer_with(opts.clone());
+        let r = imp.import_folder(&a.src()).unwrap();
+        assert_eq!(metadata_of(&r, "v.mp4").0, MetadataStatus::Extracted);
+    }
+    assert!(pme_sandbox::profile_exists(&profile).unwrap());
+    assert!(
+        a.lib()
+            .join("sandbox")
+            .join("tool")
+            .join("pme_worker.exe")
+            .exists()
+    );
+    let keep = |s: &Snap| -> Snap {
+        s.iter()
+            .filter(|(p, _)| !p.starts_with("sandbox"))
+            .map(|(p, v)| (p.clone(), v.clone()))
+            .collect()
+    };
+    let lib_before = keep(&snapshot(&a.lib()));
+    let src_before = snapshot(&a.src());
+
+    let r = pme_import::remove_sandbox(&[a.lib()], &profile).unwrap();
+    assert_eq!(r.folders_removed, vec![a.lib()]);
+    assert!(r.profile_removed);
+    assert!(!a.lib().join("sandbox").exists());
+    assert!(!pme_sandbox::profile_exists(&profile).unwrap());
+    assert_eq!(keep(&snapshot(&a.lib())), lib_before, "the library changed");
+    assert_eq!(snapshot(&a.src()), src_before, "a source changed");
+
+    // Harmless a second time.
+    let again = pme_import::remove_sandbox(&[a.lib()], &profile).unwrap();
+    assert!(again.folders_removed.is_empty() && !again.profile_removed);
+    assert_eq!(again.folders_absent, vec![a.lib()]);
+
+    // The library still opens; the sandbox is installed again on demand. Clean up afterwards.
+    {
+        let imp = a.importer_with(opts);
+        assert_eq!(imp.sandbox_problem(), None);
+        assert_eq!(imp.catalog().count_assets().unwrap(), 2);
+    }
+    pme_import::remove_sandbox(&[a.lib()], &profile).unwrap();
+}
+
+#[test]
+fn removal_refuses_a_sandbox_folder_with_unknown_files() {
+    let a = Area::new();
+    let opts = own_profile("refuse");
+    let profile = opts.sandbox_profile.clone();
+    drop(a.importer_with(opts));
+    let stray = a.lib().join("sandbox").join("tool").join("user-notes.txt");
+    fs::write(&stray, b"not ours").unwrap();
+    let err = pme_import::remove_sandbox(&[a.lib()], &profile).unwrap_err();
+    assert!(
+        matches!(err, pme_import::RemovalError::UnexpectedContent(_)),
+        "{err}"
+    );
+    assert!(
+        stray.exists()
+            && a.lib()
+                .join("sandbox")
+                .join("tool")
+                .join("pme_worker.exe")
+                .exists()
+    );
+    assert!(
+        pme_sandbox::profile_exists(&profile).unwrap(),
+        "the profile must stay when nothing was removed"
+    );
+    fs::remove_file(&stray).unwrap();
+    assert!(
+        pme_import::remove_sandbox(&[a.lib()], &profile)
+            .unwrap()
+            .profile_removed
+    );
+}
