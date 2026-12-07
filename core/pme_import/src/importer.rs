@@ -167,7 +167,21 @@ pub struct Importer {
     /// `Err` holds why parsing is unavailable. Files are still preserved; they just get file time.
     sandbox: std::result::Result<Sandbox, String>,
     options: ImportOptions,
+    progress: Option<ProgressFn>,
 }
+
+/// Progress of a running import, reported after each file (decision U5 of ui-shell-v1.md).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Progress {
+    /// Files found for this run.
+    pub total: u64,
+    /// Files handled so far, in any outcome.
+    pub done: u64,
+    pub counts: Counts,
+}
+
+/// Called after each file. It runs on the importing thread and must return quickly.
+pub type ProgressFn = Box<dyn FnMut(&Progress) + Send>;
 
 fn now_ms() -> u128 {
     SystemTime::now()
@@ -215,7 +229,13 @@ impl Importer {
             store,
             sandbox,
             options,
+            progress: None,
         })
+    }
+
+    /// Sets or clears the progress callback used by later imports.
+    pub fn set_progress(&mut self, progress: Option<ProgressFn>) {
+        self.progress = progress;
     }
 
     /// Read access to the Catalog (the writer type also carries the read methods).
@@ -230,6 +250,16 @@ impl Importer {
     /// Why metadata extraction is unavailable, if it is.
     pub fn sandbox_problem(&self) -> Option<&str> {
         self.sandbox.as_ref().err().map(String::as_str)
+    }
+
+    fn report_progress(&mut self, total: u64, done: u64, counts: &Counts) {
+        if let Some(f) = self.progress.as_mut() {
+            f(&Progress {
+                total,
+                done,
+                counts: counts.clone(),
+            });
+        }
     }
 
     /// Imports every media file below `folder`. The folder is only read. A problem with one file is
@@ -288,6 +318,8 @@ impl Importer {
             skipped_entries: skipped,
             counts: Counts::default(),
         };
+        let total = files.len() as u64;
+        self.report_progress(total, 0, &report.counts);
         for file in &files {
             let started = std::time::Instant::now();
             let outcome = match self.import_one(file, &run_id) {
@@ -311,6 +343,7 @@ impl Importer {
                 outcome,
                 elapsed: started.elapsed(),
             });
+            self.report_progress(total, report.files.len() as u64, &report.counts);
         }
         let c = &report.counts;
         self.catalog.append_audit(

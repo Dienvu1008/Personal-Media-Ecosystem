@@ -14,6 +14,6 @@ pub mod uninstall;
 
 pub use importer::{
     CONTAINER_NAME, Counts, Error, FileOutcome, FileReport, ImportOptions, ImportReport, Importer,
-    Reconciliation, Result, RevisionAdded,
+    Progress, ProgressFn, Reconciliation, Result, RevisionAdded,
 };
 pub use uninstall::{RemovalError, SandboxRemoval, remove_sandbox};
