@@ -37,6 +37,9 @@ pub const SCHEMA_VERSION: SchemaVersion = SchemaVersion { major: 1, minor: 2 };
 
 /// Every schema version in order. A fresh catalog applies all of them; an older catalog applies the
 /// ones it lacks. A MINOR step may only add; it never changes or removes anything that exists.
+/// How long CatalogWriter::open waits for the writer lock before reporting AlreadyOpen.
+const LOCK_RETRY: Duration = Duration::from_secs(1);
+
 const MIGRATIONS: &[(SchemaVersion, &str)] = &[
     (
         SchemaVersion { major: 1, minor: 0 },
@@ -442,10 +445,19 @@ impl CatalogWriter {
             .write(true)
             .truncate(false)
             .open(lock_path(path))?;
-        match lock.try_lock() {
-            Ok(()) => {}
-            Err(TryLockError::WouldBlock) => return Err(Error::AlreadyOpen),
-            Err(TryLockError::Error(e)) => return Err(Error::Io(e)),
+        // A writer that was just closed can still look open for a moment on Linux: its lock is an
+        // flock, and a fork by another thread of this process copies the descriptor into the child
+        // until the child execs. Retrying for a short time separates that from a real second writer.
+        let deadline = std::time::Instant::now() + LOCK_RETRY;
+        loop {
+            match lock.try_lock() {
+                Ok(()) => break,
+                Err(TryLockError::WouldBlock) if std::time::Instant::now() < deadline => {
+                    std::thread::sleep(Duration::from_millis(20));
+                }
+                Err(TryLockError::WouldBlock) => return Err(Error::AlreadyOpen),
+                Err(TryLockError::Error(e)) => return Err(Error::Io(e)),
+            }
         }
         let mut conn = Connection::open(path).map_err(map_not_a_db)?;
         conn.busy_timeout(Duration::from_secs(5))?;
