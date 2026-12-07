@@ -75,8 +75,8 @@ The first Windows build of the app took 400 s (mostly compiling the core in rele
 4. Only folder import; no drag and drop, no selection of single files for import.
 5. No accessibility or localisation work yet; English text only.
 6. Android, iOS and macOS are not built (Android is increment 02.4).
-7. ADR-001 stays `Proposed`. Its condition from the entry plan (the shell runs on Windows and Linux) is now met; accepting it is the Reviewer's decision.
+7. ADR-001 was **Accepted** by the Reviewer on 2026-12-07 for the desktop UI; Android is checked in 02.4.
 
 ## 8. Status
 
-Implemented and tested on both desktop platforms. Waiting for CI and for the Reviewer on ADR-001.
+Implemented and tested on both desktop platforms; CI green (PR #18); ADR-001 Accepted.

@@ -74,7 +74,7 @@ The mapping covers all topics of Requirement 18.2. The status column repeats the
 
 | ADR | Topic | Primary requirement(s) | Status |
 |---|---|---|---|
-| ADR-001 | UI technology | R6 | Proposed |
+| ADR-001 | UI technology | R6 | Accepted |
 | ADR-002 | Shared core technology | R6 | Accepted |
 | ADR-003 | Local-first versus cloud | R1, R8 | Accepted |
 | ADR-004 | Hub versus peer-to-peer | R2, R7 | Accepted |
@@ -101,6 +101,6 @@ The mapping covers all topics of Requirement 18.2. The status column repeats the
 | ADR-025 | Disaster recovery and storage health | R12, R10 | Accepted |
 | [ADR-026](./ADR-026.md) | Cryptographic library selection (no library selected; confidence Low) | R15, R19 | Proposed |
 
-Status count: 26 ADRs, 13 Accepted and 13 Proposed. ADR-026 is outside the topic list of Requirement 18.2. It was added under RD-02 and is tracked by the roadmap criterion 00-A3.
+Status count: 26 ADRs, 15 Accepted and 11 Proposed (ADR-002 Accepted 2026-12-04, ADR-001 Accepted 2026-12-07). ADR-026 is outside the topic list of Requirement 18.2. It was added under RD-02 and is tracked by the roadmap criterion 00-A3.
 
 Coverage check against Requirement 18.2 (topic, then ADR): UI (001), shared core (002), local-first versus cloud (003), hub versus peer-to-peer (004), database (006), asset versus replica (007), originals immutability (008), AI provenance (009), Vault and Privacy_Class (010), backup versus sync (011), sync protocol (012), hub deployment (013), AI runtime (014), face and contact privacy (015), deduplication (016), Storage_Node (017), replication (018), placement (019), integrity and scrubbing (020), backup retention (021), failover and authority (022), split-brain (023), storage abstraction (024), disaster recovery and storage health (025). Modular monolith versus microservices (005) is an addition of the design document.
