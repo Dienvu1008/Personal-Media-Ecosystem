@@ -1,0 +1,26 @@
+[package]
+name = "rust_lib_pme_app"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Binding between the Flutter app and the core crates (ui-shell-v1.md U1, U3). The only crate that depends on flutter_rust_bridge."
+
+# A workspace of its own: the binding builds with the app, not with the core workspace.
+[workspace]
+members = ["."]
+
+[lib]
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[dependencies]
+flutter_rust_bridge = "=2.13.0"
+pme_browse = { path = "../../core/pme_browse" }
+
+[target.'cfg(any(windows, target_os = "linux"))'.dependencies]
+pme_import = { path = "../../core/pme_import" }
+
+[dev-dependencies]
+sha2 = "0.11.3"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }

@@ -1158,3 +1158,27 @@ fn an_edited_file_becomes_the_next_revision() {
     assert_eq!(imp.catalog().list_revisions(&asset_id).unwrap().len(), 2);
     assert_healthy_library(&imp);
 }
+
+/// U5: progress is reported once before the first file and once after each file.
+#[test]
+fn progress_is_reported_after_each_file() {
+    use std::sync::{Arc, Mutex};
+    let a = Area::new();
+    for i in 0..5u64 {
+        write(&a.src().join(format!("p{i}.jpg")), &jpeg(i));
+    }
+    write(&a.src().join("notes.txt"), b"x");
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let sink = seen.clone();
+    let mut imp = a.importer();
+    imp.set_progress(Some(Box::new(move |p| {
+        sink.lock().unwrap().push(p.clone())
+    })));
+    let r = imp.import_folder(&a.src()).unwrap();
+    let seen = seen.lock().unwrap();
+    assert_eq!(seen.len(), 7, "start plus six files");
+    assert_eq!((seen[0].total, seen[0].done), (6, 0));
+    assert!(seen.windows(2).all(|w| w[1].done == w[0].done + 1));
+    assert_eq!(seen.last().unwrap().counts, r.counts);
+    assert_eq!(seen.last().unwrap().counts.imported, 5);
+}
