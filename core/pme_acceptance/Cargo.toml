@@ -11,15 +11,14 @@ rust-version.workspace = true
 name = "phase01_acceptance"
 path = "src/main.rs"
 
-[dependencies]
+# The harness drives the Windows-only import pipeline, so all of its dependencies are Windows-only.
+[target.'cfg(windows)'.dependencies]
 pme_catalog = { path = "../pme_catalog" }
 pme_storage = { path = "../pme_storage" }
 pme_browse = { path = "../pme_browse" }
+pme_import = { path = "../pme_import" }
 rusqlite = { version = "0.43.0", features = ["bundled"] }
 sha2 = "0.11.3"
-
-[target.'cfg(windows)'.dependencies]
-pme_import = { path = "../pme_import" }
 
 [lints]
 workspace = true
