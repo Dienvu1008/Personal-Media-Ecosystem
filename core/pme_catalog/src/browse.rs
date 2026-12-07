@@ -51,7 +51,10 @@ impl Cursor {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BrowseRow {
     pub asset_id: String,
+    /// The current revision (the highest number). File name, hash, size and metadata are its own.
     pub revision_id: String,
+    /// Number of revisions, the Original included.
+    pub revisions: u32,
     pub role: Role,
     pub original_name: String,
     pub content_hash: ContentHash,
@@ -96,14 +99,19 @@ fn bad_value() -> Error {
 fn page_sql(listing: Listing) -> String {
     // `listing.roles_sql()` is one of two constants, never caller text.
     format!(
-        "SELECT r.asset_id, r.revision_id, c.role, c.original_name, c.content_hash, o.size,
+        "SELECT r.asset_id, hr.revision_id, c.role, c.original_name, c.content_hash, o.size,
                 r.captured_at, r.captured_at_source, m.status, m.duration_ms, m.width, m.height,
-                ifnull(r.captured_at, '') AS k
+                ifnull(r.captured_at, '') AS k, hr.revision_number
          FROM media_revision r
          JOIN media_asset a ON a.asset_id = r.asset_id
-         JOIN media_component c ON c.revision_id = r.revision_id AND c.component_id = 1
+         -- The current revision (highest number) supplies the file shown; the Original (r)
+         -- supplies the capture time and the order (decision V7).
+         JOIN media_revision hr ON hr.asset_id = r.asset_id
+              AND hr.revision_number =
+                  (SELECT MAX(x.revision_number) FROM media_revision x WHERE x.asset_id = r.asset_id)
+         JOIN media_component c ON c.revision_id = hr.revision_id AND c.component_id = 1
          JOIN stored_object o ON o.content_hash = c.content_hash
-         LEFT JOIN revision_metadata m ON m.revision_id = r.revision_id
+         LEFT JOIN revision_metadata m ON m.revision_id = hr.revision_id
          WHERE r.is_original = 1
            AND a.privacy_class = 'Normal'
            AND a.lifecycle_state = 'Active'
@@ -157,14 +165,17 @@ pub(crate) fn page(
                 r.get::<_, Option<i64>>(10)?,
                 r.get::<_, Option<i64>>(11)?,
             ),
-            r.get::<_, String>(12)?,
+            (r.get::<_, String>(12)?, r.get::<_, i64>(13)?),
         ))
     })?;
     let mut out = Vec::new();
     let mut keys = Vec::new();
     for row in rows {
-        let ((asset_id, revision_id, role, name, hash, size), (at, src, status, d, w, h), key) =
-            row?;
+        let (
+            (asset_id, revision_id, role, name, hash, size),
+            (at, src, status, d, w, h),
+            (key, revs),
+        ) = row?;
         let captured = match (at, src) {
             (Some(t), Some(s)) => Some((t, TimeSource::parse(&s).ok_or_else(bad_value)?)),
             _ => None,
@@ -172,6 +183,7 @@ pub(crate) fn page(
         out.push(BrowseRow {
             asset_id,
             revision_id,
+            revisions: revs as u32,
             role: Role::parse(&role).ok_or_else(bad_value)?,
             original_name: name,
             content_hash: ContentHash::parse(&hash)?,

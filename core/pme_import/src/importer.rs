@@ -3,7 +3,7 @@ use crate::discover::{self, Found, rfc3339_from_unix};
 use crate::protocol;
 use pme_catalog::{
     CatalogWriter, ContentHash, ImportCommit, MetadataStatus, NewComponent, NewMetadata,
-    NewOriginal, NewSource, Tier, TimeSource, json_string,
+    NewOriginal, NewRevision, NewSource, RevisionCommitted, Tier, TimeSource, json_string,
 };
 use pme_sandbox::{Container, Limits, Outcome, Spec};
 use pme_storage::{OriginalObjects, OriginalStore, PutOutcome, VerifyResult};
@@ -105,6 +105,13 @@ pub enum FileOutcome {
     },
 }
 
+/// Result of `Importer::add_revision`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RevisionAdded {
+    pub revision: RevisionCommitted,
+    pub hash: ContentHash,
+    pub metadata: MetadataStatus,
+}
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FileReport {
     pub path: PathBuf,
@@ -346,29 +353,7 @@ impl Importer {
             });
         }
 
-        // Store the bytes. The source is opened read-only and never changed.
-        let put = self
-            .store
-            .put_file(&file.path, None)
-            .map_err(|e| format!("could not store the file: {e}"))?;
-        // A source that changed while it was being read gives no trustworthy snapshot.
-        let after =
-            fs::metadata(&file.path).map_err(|e| format!("could not re-read the file: {e}"))?;
-        let after_mtime = discover::mtime_ns(&after).map_err(|e| e.to_string())?;
-        if after.len() != file.size || after_mtime != file.mtime_ns || put.size != file.size {
-            return Err("the file changed while it was being imported; try again".into());
-        }
-        if put.outcome == PutOutcome::AlreadyPresent {
-            match self.store.verify(&put.hash) {
-                Ok(VerifyResult::Match) => {}
-                Ok(other) => {
-                    return Err(format!(
-                        "an object with these bytes exists but is damaged: {other:?}"
-                    ));
-                }
-                Err(e) => return Err(format!("could not verify the existing object: {e}")),
-            }
-        }
+        let put = self.store_verified(file)?;
         if let Some(m) = self
             .catalog
             .find_source_by_hash(&path_text, &put.hash)
@@ -426,6 +411,93 @@ impl Importer {
         })
     }
 
+    /// Puts the file into the write-once store (read-only from the source), checks that the source
+    /// did not change while it was read, and verifies an object that already existed.
+    fn store_verified(&self, file: &Found) -> std::result::Result<pme_storage::Put, String> {
+        // Store the bytes. The source is opened read-only and never changed.
+        let put = self
+            .store
+            .put_file(&file.path, None)
+            .map_err(|e| format!("could not store the file: {e}"))?;
+        // A source that changed while it was being read gives no trustworthy snapshot.
+        let after =
+            fs::metadata(&file.path).map_err(|e| format!("could not re-read the file: {e}"))?;
+        let after_mtime = discover::mtime_ns(&after).map_err(|e| e.to_string())?;
+        if after.len() != file.size || after_mtime != file.mtime_ns || put.size != file.size {
+            return Err("the file changed while it was being imported; try again".into());
+        }
+        if put.outcome == PutOutcome::AlreadyPresent {
+            match self.store.verify(&put.hash) {
+                Ok(VerifyResult::Match) => {}
+                Ok(other) => {
+                    return Err(format!(
+                        "an object with these bytes exists but is damaged: {other:?}"
+                    ));
+                }
+                Err(e) => return Err(format!("could not verify the existing object: {e}")),
+            }
+        }
+        Ok(put)
+    }
+
+    /// Adds an edited or exported file as the next revision of an existing asset (decision V6 of
+    /// revisions-v1.md). The file is only read. Metadata is extracted in the sandbox as for an
+    /// import. The asset keeps the capture time of its Original unless the container of the new
+    /// file supplies one.
+    pub fn add_revision(&mut self, asset_id: &str, path: &Path) -> Result<RevisionAdded> {
+        let invalid = |why: &'static str| Error::Catalog(pme_catalog::Error::Invalid(why));
+        let file = discover::stat_file(path)?;
+        let cls = classify::classify(&file.path);
+        if cls.kind == Kind::NotMedia {
+            return Err(invalid("not a media file"));
+        }
+        let put = self
+            .store_verified(&file)
+            .map_err(|e| Error::Io(std::io::Error::other(e)))?;
+        let path_text = file.path.display().to_string();
+        if self
+            .catalog
+            .find_source_by_hash(&path_text, &put.hash)?
+            .is_some()
+        {
+            return Err(invalid("this file is already in the library"));
+        }
+        let (meta, container_time) = self.extract_metadata(&cls, &put.hash);
+        let status = meta.status;
+        let run_id = format!(
+            "run-{}-{}",
+            now_ms(),
+            RUN_SEQ.fetch_add(1, Ordering::SeqCst)
+        );
+        let revision = self.catalog.commit_revision(&NewRevision {
+            asset_id: asset_id.to_string(),
+            component: NewComponent {
+                content_hash: put.hash.clone(),
+                size: put.size,
+                role: cls.role,
+                original_name: file
+                    .path
+                    .file_name()
+                    .map(|n| n.to_string_lossy().to_string())
+                    .unwrap_or_default(),
+            },
+            captured: container_time
+                .map(|unix| (rfc3339_from_unix(unix as i64), TimeSource::Container)),
+            source: NewSource {
+                path: path_text,
+                size: file.size,
+                mtime_ns: file.mtime_ns,
+            },
+            metadata: meta,
+            replica_location: REPLICA_LOCATION.to_string(),
+            run_id,
+        })?;
+        Ok(RevisionAdded {
+            revision,
+            hash: put.hash,
+            metadata: status,
+        })
+    }
     /// Returns the metadata to record and, when the container supplied one, its creation time.
     fn extract_metadata(
         &self,

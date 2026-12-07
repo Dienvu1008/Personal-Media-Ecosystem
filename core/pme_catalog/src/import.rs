@@ -2,8 +2,8 @@
 
 use crate::audit::{self, json_string};
 use crate::{
-    CatalogWriter, Committed, ContentHash, Error, NewOriginal, ReplicaState, Result,
-    insert_original,
+    CatalogWriter, Committed, ContentHash, Error, NewComponent, NewOriginal, ReplicaState, Result,
+    TimeSource, insert_original,
 };
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 
@@ -73,6 +73,25 @@ pub struct ImportCommit {
     pub run_id: String,
 }
 
+/// A new revision for an existing asset (one file, one component).
+#[derive(Debug, Clone)]
+pub struct NewRevision {
+    pub asset_id: String,
+    pub component: NewComponent,
+    /// Only when the edited file carries its own capture time; the asset keeps the Original's.
+    pub captured: Option<(String, TimeSource)>,
+    pub source: NewSource,
+    pub metadata: NewMetadata,
+    pub replica_location: String,
+    pub run_id: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RevisionCommitted {
+    pub asset_id: String,
+    pub revision_id: String,
+    pub revision_number: u32,
+}
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MetadataRecord {
     pub status: MetadataStatus,
@@ -174,6 +193,66 @@ pub(crate) fn get_metadata(conn: &Connection, revision_id: &str) -> Result<Optio
     .transpose()
 }
 
+/// One revision of an asset, as listed by `list_revisions`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RevisionRecord {
+    pub revision_id: String,
+    pub revision_number: u32,
+    pub is_original: bool,
+    pub provenance: crate::Provenance,
+    pub captured: Option<(String, TimeSource)>,
+    pub content_hash: ContentHash,
+    pub size: u64,
+    pub role: crate::Role,
+    pub original_name: String,
+}
+
+pub(crate) fn list_revisions(conn: &Connection, asset_id: &str) -> Result<Vec<RevisionRecord>> {
+    let mut stmt = conn.prepare(
+        "SELECT r.revision_id, r.revision_number, r.is_original, r.provenance_status,
+                r.captured_at, r.captured_at_source, c.content_hash, o.size, c.role, c.original_name
+         FROM media_revision r
+         JOIN media_component c ON c.revision_id = r.revision_id AND c.component_id = 1
+         JOIN stored_object o ON o.content_hash = c.content_hash
+         WHERE r.asset_id = ?1
+         ORDER BY r.revision_number",
+    )?;
+    let rows = stmt.query_map([asset_id], |x| {
+        Ok((
+            x.get::<_, String>(0)?,
+            x.get::<_, i64>(1)?,
+            x.get::<_, i64>(2)?,
+            x.get::<_, String>(3)?,
+            x.get::<_, Option<String>>(4)?,
+            x.get::<_, Option<String>>(5)?,
+            x.get::<_, String>(6)?,
+            x.get::<_, i64>(7)?,
+            x.get::<_, String>(8)?,
+            x.get::<_, String>(9)?,
+        ))
+    })?;
+    let mut out = Vec::new();
+    for row in rows {
+        let (id, n, orig, prov, at, src, hash, size, role, name) = row?;
+        let captured = match (at, src) {
+            (Some(t), Some(s)) => Some((t, TimeSource::parse(&s).ok_or(Error::NotACatalog)?)),
+            _ => None,
+        };
+        out.push(RevisionRecord {
+            revision_id: id,
+            revision_number: n as u32,
+            is_original: orig == 1,
+            provenance: crate::Provenance::parse(&prov).ok_or(Error::NotACatalog)?,
+            captured,
+            content_hash: ContentHash::parse(&hash)?,
+            size: size as u64,
+            role: crate::Role::parse(&role).ok_or(Error::NotACatalog)?,
+            original_name: name,
+        });
+    }
+    Ok(out)
+}
+
 pub(crate) fn list_stored_objects(conn: &Connection) -> Result<Vec<ContentHash>> {
     let mut stmt = conn.prepare("SELECT content_hash FROM stored_object ORDER BY content_hash")?;
     let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
@@ -212,68 +291,15 @@ impl CatalogWriter {
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
         let committed = insert_original(&tx, &c.original)?;
 
-        tx.execute(
-            "INSERT INTO media_source(revision_id, component_id, source_kind, source_path,
-                                      source_key, content_hash, source_size, source_mtime_ns)
-             VALUES (?1, 1, 'folder-import', ?2, ?3, ?4, ?5, ?6)",
-            params![
-                committed.revision_id,
-                c.source.path,
-                source_key(&c.source.path),
-                comp.content_hash.as_str(),
-                c.source.size as i64,
-                c.source.mtime_ns
-            ],
+        record_parts(
+            &tx,
+            &committed.revision_id,
+            comp,
+            &c.source,
+            &c.metadata,
+            &c.replica_location,
         )?;
-
         let m = &c.metadata;
-        tx.execute(
-            "INSERT INTO revision_metadata(revision_id, status, reason, extractor,
-                                           duration_ms, width, height)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-            params![
-                committed.revision_id,
-                m.status.as_str(),
-                m.reason,
-                m.extractor,
-                m.duration_ms.map(|x| x as i64),
-                m.width.map(|x| x as i64),
-                m.height.map(|x| x as i64)
-            ],
-        )?;
-
-        // Replica: one per (object, location). Walk it forward only along the allowed path.
-        tx.execute(
-            "INSERT OR IGNORE INTO replica(content_hash, location_ref, state)
-             VALUES (?1, ?2, 'MISSING')",
-            params![comp.content_hash.as_str(), c.replica_location],
-        )?;
-        let state: String = tx.query_row(
-            "SELECT state FROM replica WHERE content_hash = ?1 AND location_ref = ?2",
-            params![comp.content_hash.as_str(), c.replica_location],
-            |r| r.get(0),
-        )?;
-        if let Some(i) = CHAIN.iter().position(|s| s.as_str() == state) {
-            // Any other state (STALE, SUSPECT, CORRUPTED, REPAIRING) is left as it is.
-            for next in &CHAIN[i + 1..] {
-                let stamp: String =
-                    tx.query_row("SELECT strftime('%Y-%m-%dT%H:%M:%fZ', 'now')", [], |r| {
-                        r.get(0)
-                    })?;
-                tx.execute(
-                    "UPDATE replica SET state = ?3,
-                        last_verified_at = CASE WHEN ?3 = 'HEALTHY' THEN ?4 ELSE last_verified_at END
-                     WHERE content_hash = ?1 AND location_ref = ?2",
-                    params![
-                        comp.content_hash.as_str(),
-                        c.replica_location,
-                        next.as_str(),
-                        stamp
-                    ],
-                )?;
-            }
-        }
-
         let detail = format!(
             "{{\"run\":{},\"path\":{},\"hash\":{},\"size\":{},\"role\":{},\"tier\":{},\"metadata\":{}}}",
             json_string(&c.run_id),
@@ -289,6 +315,95 @@ impl CatalogWriter {
         Ok(committed)
     }
 
+    /// Adds revision N+1 to an existing asset (decisions V1 to V5 of `revisions-v1.md`): the
+    /// Stored_Object, the revision with its one component, the source record, the metadata, the
+    /// Replica and the audit event, in ONE transaction. Nothing earlier is changed.
+    pub fn commit_revision(&mut self, r: &NewRevision) -> Result<RevisionCommitted> {
+        if r.replica_location.is_empty() {
+            return Err(Error::Invalid("replica location is empty"));
+        }
+        let comp = &r.component;
+        let tx = self
+            .conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let state: Option<String> = tx
+            .query_row(
+                "SELECT lifecycle_state FROM media_asset WHERE asset_id = ?1",
+                [&r.asset_id],
+                |x| x.get(0),
+            )
+            .optional()?;
+        match state.as_deref() {
+            None => return Err(Error::NotFound),
+            Some("Active") => {}
+            Some(_) => {
+                return Err(Error::Invalid(
+                    "revisions can only be added to an Active asset",
+                ));
+            }
+        }
+        let (head, head_hash): (i64, String) = tx.query_row(
+            "SELECT r.revision_number, c.content_hash
+             FROM media_revision r
+             JOIN media_component c ON c.revision_id = r.revision_id AND c.component_id = 1
+             WHERE r.asset_id = ?1
+             ORDER BY r.revision_number DESC LIMIT 1",
+            [&r.asset_id],
+            |x| Ok((x.get(0)?, x.get(1)?)),
+        )?;
+        if head_hash == comp.content_hash.as_str() {
+            return Err(Error::Invalid(
+                "the file has the same bytes as the current revision",
+            ));
+        }
+        crate::ensure_stored_object(&tx, comp)?;
+        let (at, src) = match &r.captured {
+            Some((t, s)) => (Some(t.as_str()), Some(s.as_str())),
+            None => (None, None),
+        };
+        let number = head + 1;
+        let revision_id: String = tx.query_row(
+            "INSERT INTO media_revision(asset_id, revision_number, is_original,
+                                        provenance_status, captured_at, captured_at_source)
+             VALUES (?1, ?2, 0, 'edited-or-exported-source', ?3, ?4) RETURNING revision_id",
+            params![r.asset_id, number, at, src],
+            |x| x.get(0),
+        )?;
+        tx.execute(
+            "INSERT INTO media_component(revision_id, component_id, role, content_hash, original_name)
+             VALUES (?1, 1, ?2, ?3, ?4)",
+            params![
+                revision_id,
+                comp.role.as_str(),
+                comp.content_hash.as_str(),
+                comp.original_name
+            ],
+        )?;
+        record_parts(
+            &tx,
+            &revision_id,
+            comp,
+            &r.source,
+            &r.metadata,
+            &r.replica_location,
+        )?;
+        let detail = format!(
+            "{{\"run\":{},\"revision\":{},\"path\":{},\"hash\":{},\"size\":{},\"metadata\":{}}}",
+            json_string(&r.run_id),
+            number,
+            json_string(&r.source.path),
+            json_string(comp.content_hash.as_str()),
+            comp.size,
+            json_string(r.metadata.status.as_str())
+        );
+        audit::append(&tx, "revision.committed", &r.asset_id, &detail)?;
+        tx.commit()?;
+        Ok(RevisionCommitted {
+            asset_id: r.asset_id.clone(),
+            revision_id,
+            revision_number: number as u32,
+        })
+    }
     /// Replaces the extracted metadata of a revision (for example after a better extractor ran).
     /// The Original, its hash and its records are not touched.
     pub fn update_metadata(&mut self, revision_id: &str, m: &NewMetadata) -> Result<()> {
@@ -333,4 +448,80 @@ impl CatalogWriter {
         tx.commit()?;
         Ok(seq)
     }
+}
+
+/// Source record, metadata and Replica of one stored revision, inside the caller's transaction.
+/// The bytes were stored and verified before the call, so the Replica goes to HEALTHY (INV-013);
+/// a Replica already in another state (STALE, SUSPECT, CORRUPTED, REPAIRING) is left as it is.
+fn record_parts(
+    tx: &rusqlite::Transaction,
+    revision_id: &str,
+    comp: &NewComponent,
+    source: &NewSource,
+    metadata: &NewMetadata,
+    replica_location: &str,
+) -> Result<()> {
+    tx.execute(
+        "INSERT INTO media_source(revision_id, component_id, source_kind, source_path,
+                                      source_key, content_hash, source_size, source_mtime_ns)
+             VALUES (?1, 1, 'folder-import', ?2, ?3, ?4, ?5, ?6)",
+        params![
+            revision_id,
+            source.path,
+            source_key(&source.path),
+            comp.content_hash.as_str(),
+            source.size as i64,
+            source.mtime_ns
+        ],
+    )?;
+
+    let m = metadata;
+    tx.execute(
+        "INSERT INTO revision_metadata(revision_id, status, reason, extractor,
+                                           duration_ms, width, height)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+        params![
+            revision_id,
+            m.status.as_str(),
+            m.reason,
+            m.extractor,
+            m.duration_ms.map(|x| x as i64),
+            m.width.map(|x| x as i64),
+            m.height.map(|x| x as i64)
+        ],
+    )?;
+
+    // Replica: one per (object, location). Walk it forward only along the allowed path.
+    tx.execute(
+        "INSERT OR IGNORE INTO replica(content_hash, location_ref, state)
+             VALUES (?1, ?2, 'MISSING')",
+        params![comp.content_hash.as_str(), replica_location],
+    )?;
+    let state: String = tx.query_row(
+        "SELECT state FROM replica WHERE content_hash = ?1 AND location_ref = ?2",
+        params![comp.content_hash.as_str(), replica_location],
+        |r| r.get(0),
+    )?;
+    if let Some(i) = CHAIN.iter().position(|s| s.as_str() == state) {
+        // Any other state (STALE, SUSPECT, CORRUPTED, REPAIRING) is left as it is.
+        for next in &CHAIN[i + 1..] {
+            let stamp: String =
+                tx.query_row("SELECT strftime('%Y-%m-%dT%H:%M:%fZ', 'now')", [], |r| {
+                    r.get(0)
+                })?;
+            tx.execute(
+                    "UPDATE replica SET state = ?3,
+                        last_verified_at = CASE WHEN ?3 = 'HEALTHY' THEN ?4 ELSE last_verified_at END
+                     WHERE content_hash = ?1 AND location_ref = ?2",
+                    params![
+                        comp.content_hash.as_str(),
+                        replica_location,
+                        next.as_str(),
+                        stamp
+                    ],
+                )?;
+        }
+    }
+
+    Ok(())
 }

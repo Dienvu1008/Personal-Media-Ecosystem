@@ -82,6 +82,9 @@ pub enum Thumbnail {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Item {
     pub asset_id: String,
+    /// Number of revisions, the Original included. File name, size, hash and metadata below
+    /// belong to the current (highest) revision; the capture time is the Original's.
+    pub revisions: u32,
     pub kind: Kind,
     /// Display only; never identity.
     pub file_name: String,
@@ -220,6 +223,7 @@ impl Library {
             .unwrap_or(false);
         Ok(Item {
             asset_id: r.asset_id,
+            revisions: r.revisions,
             kind: Kind::from_role(r.role),
             file_name: r.original_name,
             size: r.size,
@@ -242,6 +246,20 @@ impl Library {
                 Thumbnail::Placeholder
             },
         })
+    }
+
+    /// Every revision of an asset, the Original first. Only for assets an ordinary listing shows
+    /// (Normal and Active, INV-005); for any other asset the answer is `NotFound`.
+    pub fn revisions(&self, asset_id: &str) -> Result<Vec<pme_catalog::RevisionRecord>> {
+        match self.catalog.get_asset(asset_id)? {
+            Some(a)
+                if a.privacy == pme_catalog::Privacy::Normal
+                    && a.lifecycle == pme_catalog::Lifecycle::Active =>
+            {
+                self.catalog.list_revisions(asset_id)
+            }
+            _ => Err(Error::NotFound),
+        }
     }
 
     /// Thumbnail bytes from the derived cache, when present.

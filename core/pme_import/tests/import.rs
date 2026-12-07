@@ -1075,3 +1075,86 @@ fn removal_refuses_a_sandbox_folder_with_unknown_files() {
             == cfg!(windows)
     );
 }
+
+/// 26.B: an edited file becomes revision 2; the Original, its object and the sources are untouched;
+/// a later folder import of the edited file creates no asset.
+#[test]
+fn an_edited_file_becomes_the_next_revision() {
+    let a = Area::new();
+    let s = a.src();
+    write(&s.join("clip.mp4"), &mp4());
+    let mut imp = a.importer();
+    let r = imp.import_folder(&s).unwrap();
+    let FileOutcome::Imported {
+        asset_id,
+        hash: original_hash,
+        ..
+    } = outcome(&r, "clip.mp4").clone()
+    else {
+        panic!()
+    };
+    let edits = a.root.join("edits");
+    let mut edited = mp4();
+    edited.extend_from_slice(&bx(b"free", b"edited"));
+    write(&edits.join("clip-edit.mp4"), &edited);
+    let before_src = snapshot(&s);
+    let before_edit = snapshot(&edits);
+    let added = imp
+        .add_revision(&asset_id, &edits.join("clip-edit.mp4"))
+        .unwrap();
+    assert_eq!(added.revision.revision_number, 2);
+    assert_eq!(
+        added.metadata,
+        MetadataStatus::Extracted,
+        "metadata of the revision comes from the sandbox"
+    );
+    assert_eq!(added.hash.as_str(), sha(&edited));
+    assert_eq!(snapshot(&s), before_src);
+    assert_eq!(snapshot(&edits), before_edit, "the edited source changed");
+    assert_eq!(
+        imp.store().verify(&original_hash).unwrap(),
+        VerifyResult::Match
+    );
+    assert_eq!(
+        imp.store().verify(&added.hash).unwrap(),
+        VerifyResult::Match
+    );
+    let revs = imp.catalog().list_revisions(&asset_id).unwrap();
+    assert_eq!(revs.len(), 2);
+    assert_eq!(
+        (revs[0].content_hash.clone(), revs[1].content_hash.clone()),
+        (original_hash.clone(), added.hash.clone())
+    );
+    // The asset keeps the Original's capture time; the container time of the edit is recorded too.
+    let asset = imp.catalog().get_asset(&asset_id).unwrap().unwrap();
+    assert_eq!(asset.captured.unwrap().0, "2021-01-01T00:00:00Z");
+    // The same edited file again is refused; importing the folder of edits creates no asset.
+    assert!(
+        imp.add_revision(&asset_id, &edits.join("clip-edit.mp4"))
+            .is_err()
+    );
+    let again = imp.import_folder(&edits).unwrap();
+    assert_eq!(
+        (again.counts.imported, again.counts.already_imported),
+        (0, 1),
+        "{again:#?}"
+    );
+    assert_eq!(imp.catalog().count_assets().unwrap(), 1);
+    // Bytes equal to the current revision, and non-media files, are refused.
+    write(&edits.join("copy-of-edit.mp4"), &edited);
+    assert!(
+        imp.add_revision(&asset_id, &edits.join("copy-of-edit.mp4"))
+            .is_err()
+    );
+    write(&edits.join("notes.txt"), b"text");
+    assert!(
+        imp.add_revision(&asset_id, &edits.join("notes.txt"))
+            .is_err()
+    );
+    assert!(
+        imp.add_revision("no-such-asset", &s.join("clip.mp4"))
+            .is_err()
+    );
+    assert_eq!(imp.catalog().list_revisions(&asset_id).unwrap().len(), 2);
+    assert_healthy_library(&imp);
+}

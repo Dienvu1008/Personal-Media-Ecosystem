@@ -131,6 +131,7 @@ Status values: `Planned`, `Draft`, `In review`, `Approved`. An ADR row shows the
 | [`docs/12-roadmap/phase-02-entry-plan.md`](../12-roadmap/phase-02-entry-plan.md) | Phase 02 entry plan: increments 02.0 to 02.4 and decisions E1 to E9 (proposal) | Draft | Author | R1 |
 | [`docs/12-roadmap/linux-isolation-spike.md`](../12-roadmap/linux-isolation-spike.md) | Linux parser-isolation spike: bubblewrap versus Landlock plus seccomp, IS results, recommendation for E5 (task 27.0.2) | Draft | Author | R1 |
 | [`docs/12-roadmap/linux-sandbox-v1.md`](../12-roadmap/linux-sandbox-v1.md) | Linux parser sandbox (Landlock plus seccomp) and import on Linux: decisions X1-X8, tests (increment 02.0) | Draft | Author | R1 |
+| [`docs/12-roadmap/revisions-v1.md`](../12-roadmap/revisions-v1.md) | Revision creation: decisions V1-V9, tests (task 26.B) | Draft | Author | R1 |
 | [`docs/10-validation/phase-01-rust-spike.md`](../10-validation/phase-01-rust-spike.md) | Rust binding spike report (ADR-002 Policy B) with criteria, measurements, lock-in assessment | Draft | Author | R19, R6.1 |
 | [`docs/10-validation/phase-01-reviewer-decision-packet.md`](../10-validation/phase-01-reviewer-decision-packet.md) | Phase 01 Reviewer Decision Packet for Stage A | Draft | Author | R24.6, R19.2, R25.4 |
 | [`docs/10-validation/phase-01-pragmatic-readiness.md`](../10-validation/phase-01-pragmatic-readiness.md) | Phase 01 pragmatic readiness assessment and transition plan: blocker triage, minimum architecture, entry gate and vertical slice | Draft | Author | R19/R24 |

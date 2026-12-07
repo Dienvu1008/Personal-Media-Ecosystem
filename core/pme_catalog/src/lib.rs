@@ -21,7 +21,8 @@ pub use browse::{
 };
 pub use error::{Error, Result};
 pub use import::{
-    ImportCommit, MetadataRecord, MetadataStatus, NewMetadata, NewSource, SourceMatch,
+    ImportCommit, MetadataRecord, MetadataStatus, NewMetadata, NewRevision, NewSource,
+    RevisionCommitted, RevisionRecord, SourceMatch,
 };
 pub use model::*;
 
@@ -36,6 +37,9 @@ pub const SCHEMA_VERSION: SchemaVersion = SchemaVersion { major: 1, minor: 2 };
 
 /// Every schema version in order. A fresh catalog applies all of them; an older catalog applies the
 /// ones it lacks. A MINOR step may only add; it never changes or removes anything that exists.
+/// How long CatalogWriter::open waits for the writer lock before reporting AlreadyOpen.
+const LOCK_RETRY: Duration = Duration::from_secs(1);
+
 const MIGRATIONS: &[(SchemaVersion, &str)] = &[
     (
         SchemaVersion { major: 1, minor: 0 },
@@ -289,6 +293,10 @@ macro_rules! read_api {
         pub fn get_metadata(&self, revision_id: &str) -> Result<Option<MetadataRecord>> {
             import::get_metadata(&self.conn, revision_id)
         }
+        /// Every revision of an asset, the Original first.
+        pub fn list_revisions(&self, asset_id: &str) -> Result<Vec<RevisionRecord>> {
+            import::list_revisions(&self.conn, asset_id)
+        }
         pub fn list_stored_objects(&self) -> Result<Vec<ContentHash>> {
             import::list_stored_objects(&self.conn)
         }
@@ -312,37 +320,41 @@ macro_rules! read_api {
     };
 }
 
+/// Inserts the Stored_Object for a component, or checks the existing one has the same size.
+pub(crate) fn ensure_stored_object(tx: &rusqlite::Transaction, c: &NewComponent) -> Result<()> {
+    let size = to_i64(c.size)?;
+    let existing: Option<i64> = tx
+        .query_row(
+            "SELECT size FROM stored_object WHERE content_hash=?1",
+            [c.content_hash.as_str()],
+            |r| r.get(0),
+        )
+        .optional()?;
+    match existing {
+        Some(s) if s != size => Err(Error::SizeConflict {
+            hash: c.content_hash.as_str().to_string(),
+            existing: s as u64,
+            given: c.size,
+        }),
+        Some(_) => Ok(()),
+        None => {
+            tx.execute(
+                "INSERT INTO stored_object(content_hash, size) VALUES (?1, ?2)",
+                params![c.content_hash.as_str(), size],
+            )?;
+            Ok(())
+        }
+    }
+}
 /// Writes the objects, asset, Original revision and components inside the caller's transaction.
 pub(crate) fn insert_original(tx: &rusqlite::Transaction, new: &NewOriginal) -> Result<Committed> {
     if new.components.is_empty() {
         return Err(Error::EmptyComponents);
     }
     for c in &new.components {
-        let size = to_i64(c.size)?;
-        let existing: Option<i64> = tx
-            .query_row(
-                "SELECT size FROM stored_object WHERE content_hash=?1",
-                [c.content_hash.as_str()],
-                |r| r.get(0),
-            )
-            .optional()?;
-        match existing {
-            Some(s) if s != size => {
-                return Err(Error::SizeConflict {
-                    hash: c.content_hash.as_str().to_string(),
-                    existing: s as u64,
-                    given: c.size,
-                });
-            }
-            Some(_) => {}
-            None => {
-                tx.execute(
-                    "INSERT INTO stored_object(content_hash, size) VALUES (?1, ?2)",
-                    params![c.content_hash.as_str(), size],
-                )?;
-            }
-        }
+        ensure_stored_object(tx, c)?;
     }
+
     let asset_id: String = tx.query_row(
         "INSERT INTO media_asset(lifecycle_state, privacy_class, protection_tier)
              VALUES (?1, ?2, ?3) RETURNING asset_id",
@@ -433,10 +445,19 @@ impl CatalogWriter {
             .write(true)
             .truncate(false)
             .open(lock_path(path))?;
-        match lock.try_lock() {
-            Ok(()) => {}
-            Err(TryLockError::WouldBlock) => return Err(Error::AlreadyOpen),
-            Err(TryLockError::Error(e)) => return Err(Error::Io(e)),
+        // A writer that was just closed can still look open for a moment on Linux: its lock is an
+        // flock, and a fork by another thread of this process copies the descriptor into the child
+        // until the child execs. Retrying for a short time separates that from a real second writer.
+        let deadline = std::time::Instant::now() + LOCK_RETRY;
+        loop {
+            match lock.try_lock() {
+                Ok(()) => break,
+                Err(TryLockError::WouldBlock) if std::time::Instant::now() < deadline => {
+                    std::thread::sleep(Duration::from_millis(20));
+                }
+                Err(TryLockError::WouldBlock) => return Err(Error::AlreadyOpen),
+                Err(TryLockError::Error(e)) => return Err(Error::Io(e)),
+            }
         }
         let mut conn = Connection::open(path).map_err(map_not_a_db)?;
         conn.busy_timeout(Duration::from_secs(5))?;
