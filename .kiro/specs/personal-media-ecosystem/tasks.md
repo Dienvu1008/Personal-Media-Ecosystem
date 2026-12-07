@@ -491,8 +491,8 @@ Task order follows the design's Phase 00 document production order and the appro
   - [ ] 26.G Window-object and clipboard isolation tests with the Windows UI (rest of L-44)
 - [ ] 27. Phase 02 increments (plan: docs/12-roadmap/phase-02-entry-plan.md; decisions E1 to E9 recorded 2026-12-05)
   - [ ] 27.0 Prerequisites: core on Linux, Linux parser isolation (spike of two options, then choice), revision creation (26.B), Flutter UI shell on Windows and Linux (26.A)
-    - [ ] 27.0.1 Core crates build and pass their tests on Linux (WSL and CI)
-    - [ ] 27.0.2 Linux isolation spike: bubblewrap and Landlock plus seccomp, IS tests and measurements; stop for the E5 choice
+    - [x] 27.0.1 Core crates build and pass their tests on Linux (WSL and CI). 62 tests on WSL Ubuntu 24.04; CI job core-linux
+    - [x] 27.0.2 Linux isolation spike: bubblewrap and Landlock plus seccomp, IS tests and measurements; stop for the E5 choice. Both pass; recommendation B in docs/12-roadmap/linux-isolation-spike.md
     - [ ] 27.0.3 Revision creation (26.B)
     - [ ] 27.0.4 Flutter UI shell (26.A)
   - [ ] 27.1 Hub and pairing (02-A1, 02-A6)
