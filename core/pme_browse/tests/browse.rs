@@ -663,3 +663,89 @@ fn bench_timeline_pages_at_rd_s_size() {
     );
     assert!(p(0.95) < Duration::from_secs(1));
 }
+
+/// 26.B (V7): the timeline shows the current revision's file, the Original's capture time and
+/// order, and the revision count; every revision stays reachable; hidden assets stay hidden.
+#[test]
+fn the_timeline_shows_the_current_revision() {
+    let lib = Lib::new();
+    let mut w = lib.writer();
+    let older = add(
+        &mut w,
+        1,
+        Role::Jpeg,
+        Some(("2019-01-01T00:00:00Z", TimeSource::FileTime)),
+    );
+    let newer = add(
+        &mut w,
+        2,
+        Role::Jpeg,
+        Some(("2020-01-01T00:00:00Z", TimeSource::FileTime)),
+    );
+    let rev = |asset: &str, n: u64| pme_catalog::NewRevision {
+        asset_id: asset.to_string(),
+        component: NewComponent {
+            content_hash: h(n),
+            size: 5000 + n,
+            role: Role::Jpeg,
+            original_name: format!("edit {n}.jpg"),
+        },
+        captured: Some(("2030-01-01T00:00:00Z".into(), TimeSource::Container)),
+        source: NewSource {
+            path: format!("D:\\edits\\{n}.jpg"),
+            size: 5000 + n,
+            mtime_ns: 1,
+        },
+        metadata: NewMetadata {
+            status: MetadataStatus::Extracted,
+            reason: None,
+            extractor: "b1-mp4/0.1".into(),
+            duration_ms: Some(1),
+            width: Some(2),
+            height: Some(3),
+        },
+        replica_location: "local-primary".into(),
+        run_id: "t".into(),
+    };
+    w.commit_revision(&rev(&older, 10)).unwrap();
+    w.commit_revision(&rev(&older, 11)).unwrap();
+    let r = lib.open();
+    let items = all(&r, Listing::Timeline, 10);
+    assert_eq!(
+        items.iter().map(|i| i.asset_id.clone()).collect::<Vec<_>>(),
+        vec![newer.clone(), older.clone()],
+        "order is the Original's capture time"
+    );
+    let o = &items[1];
+    assert_eq!(
+        (o.revisions, o.file_name.as_str(), o.size),
+        (3, "edit 11.jpg", 5011)
+    );
+    assert_eq!(o.content_hash, h(11).as_str());
+    assert_eq!(o.captured.as_ref().unwrap().at, "2019-01-01T00:00:00Z");
+    assert_eq!(
+        (o.metadata, o.width),
+        (Some(MetadataStatus::Extracted), Some(2))
+    );
+    assert_eq!(items[0].revisions, 1);
+    let revs = r.revisions(&older).unwrap();
+    assert_eq!(
+        revs.iter().map(|x| x.revision_number).collect::<Vec<_>>(),
+        vec![1, 2, 3]
+    );
+    assert_eq!(revs[0].content_hash, h(1));
+    assert!(r.revisions("no-such-asset").is_err());
+    drop(w);
+    Connection::open(lib.0.join(CATALOG_FILE))
+        .unwrap()
+        .execute(
+            "UPDATE media_asset SET privacy_class='Hidden' WHERE asset_id=?1",
+            [&older],
+        )
+        .unwrap();
+    assert!(
+        r.revisions(&older).is_err(),
+        "revisions of a Hidden asset leaked"
+    );
+    assert_eq!(all(&r, Listing::Timeline, 10).len(), 1);
+}

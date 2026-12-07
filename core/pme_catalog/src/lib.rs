@@ -21,7 +21,8 @@ pub use browse::{
 };
 pub use error::{Error, Result};
 pub use import::{
-    ImportCommit, MetadataRecord, MetadataStatus, NewMetadata, NewSource, SourceMatch,
+    ImportCommit, MetadataRecord, MetadataStatus, NewMetadata, NewRevision, NewSource,
+    RevisionCommitted, RevisionRecord, SourceMatch,
 };
 pub use model::*;
 
@@ -289,6 +290,10 @@ macro_rules! read_api {
         pub fn get_metadata(&self, revision_id: &str) -> Result<Option<MetadataRecord>> {
             import::get_metadata(&self.conn, revision_id)
         }
+        /// Every revision of an asset, the Original first.
+        pub fn list_revisions(&self, asset_id: &str) -> Result<Vec<RevisionRecord>> {
+            import::list_revisions(&self.conn, asset_id)
+        }
         pub fn list_stored_objects(&self) -> Result<Vec<ContentHash>> {
             import::list_stored_objects(&self.conn)
         }
@@ -312,37 +317,41 @@ macro_rules! read_api {
     };
 }
 
+/// Inserts the Stored_Object for a component, or checks the existing one has the same size.
+pub(crate) fn ensure_stored_object(tx: &rusqlite::Transaction, c: &NewComponent) -> Result<()> {
+    let size = to_i64(c.size)?;
+    let existing: Option<i64> = tx
+        .query_row(
+            "SELECT size FROM stored_object WHERE content_hash=?1",
+            [c.content_hash.as_str()],
+            |r| r.get(0),
+        )
+        .optional()?;
+    match existing {
+        Some(s) if s != size => Err(Error::SizeConflict {
+            hash: c.content_hash.as_str().to_string(),
+            existing: s as u64,
+            given: c.size,
+        }),
+        Some(_) => Ok(()),
+        None => {
+            tx.execute(
+                "INSERT INTO stored_object(content_hash, size) VALUES (?1, ?2)",
+                params![c.content_hash.as_str(), size],
+            )?;
+            Ok(())
+        }
+    }
+}
 /// Writes the objects, asset, Original revision and components inside the caller's transaction.
 pub(crate) fn insert_original(tx: &rusqlite::Transaction, new: &NewOriginal) -> Result<Committed> {
     if new.components.is_empty() {
         return Err(Error::EmptyComponents);
     }
     for c in &new.components {
-        let size = to_i64(c.size)?;
-        let existing: Option<i64> = tx
-            .query_row(
-                "SELECT size FROM stored_object WHERE content_hash=?1",
-                [c.content_hash.as_str()],
-                |r| r.get(0),
-            )
-            .optional()?;
-        match existing {
-            Some(s) if s != size => {
-                return Err(Error::SizeConflict {
-                    hash: c.content_hash.as_str().to_string(),
-                    existing: s as u64,
-                    given: c.size,
-                });
-            }
-            Some(_) => {}
-            None => {
-                tx.execute(
-                    "INSERT INTO stored_object(content_hash, size) VALUES (?1, ?2)",
-                    params![c.content_hash.as_str(), size],
-                )?;
-            }
-        }
+        ensure_stored_object(tx, c)?;
     }
+
     let asset_id: String = tx.query_row(
         "INSERT INTO media_asset(lifecycle_state, privacy_class, protection_tier)
              VALUES (?1, ?2, ?3) RETURNING asset_id",

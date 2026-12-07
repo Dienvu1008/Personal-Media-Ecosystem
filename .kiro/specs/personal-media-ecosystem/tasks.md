@@ -483,7 +483,7 @@ Task order follows the design's Phase 00 document production order and the appro
     - [x] 25.K.5 Coverage-guided fuzzing of pme_mp4 (RK-S05): one defect found and fixed (sub-millisecond duration reported as 0), then 173 million clean executions
 - [ ] 26. Phase 02 prerequisites and items scheduled at the Phase 01 exit (Reviewer decisions 2026-12-04; Phase 02 assumes Android and Linux; not started)
   - [ ] 26.A User interface, with the ADR-001 decision (Phase 02 prerequisite)
-  - [ ] 26.B Revision creation in the Catalog and its acceptance check (Phase 02 prerequisite; left 01-A4)
+  - [x] 26.B Revision creation in the Catalog and its acceptance check (Phase 02 prerequisite; left 01-A4). Done in 27.0.3
   - [ ] 26.C Windows desktop installer that runs remove_sandbox on uninstall (L-06, L-50, L-51)
   - [ ] 26.D Power-loss test of the store and the Catalog in a virtual machine (L-34)
   - [ ] 26.E RD-M and Large-scenario Catalog runs and the Hub write-path benchmark (L-63, ADR-006, RK-T02)
@@ -494,7 +494,7 @@ Task order follows the design's Phase 00 document production order and the appro
     - [x] 27.0.1 Core crates build and pass their tests on Linux (WSL and CI). 62 tests on WSL Ubuntu 24.04; CI job core-linux
     - [x] 27.0.2 Linux isolation spike: bubblewrap and Landlock plus seccomp, IS tests and measurements; stop for the E5 choice. Both pass; recommendation B in docs/12-roadmap/linux-isolation-spike.md
     - [x] 27.0.2b Linux sandbox product version (Landlock plus seccomp, E5 = B) and import pipeline on Linux; docs/12-roadmap/linux-sandbox-v1.md
-    - [ ] 27.0.3 Revision creation (26.B)
+    - [x] 27.0.3 Revision creation (26.B). docs/12-roadmap/revisions-v1.md
     - [ ] 27.0.4 Flutter UI shell (26.A)
   - [ ] 27.1 Hub and pairing (02-A1, 02-A6)
   - [ ] 27.2 Sync and Ingest_Receipt (02-A2, 02-A3, 02-A5, 02-A8)
