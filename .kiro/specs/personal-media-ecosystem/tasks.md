@@ -489,7 +489,16 @@ Task order follows the design's Phase 00 document production order and the appro
   - [ ] 26.E RD-M and Large-scenario Catalog runs and the Hub write-path benchmark (L-63, ADR-006, RK-T02)
   - [ ] 26.F Port the core to Linux and Android with a parser-isolation mechanism per platform and IS-1 to IS-9 tests before any parsing there (L-01, RK-S05, RK-T01)
   - [ ] 26.G Window-object and clipboard isolation tests with the Windows UI (rest of L-44)
-## Notes
+- [ ] 27. Phase 02 increments (plan: docs/12-roadmap/phase-02-entry-plan.md; decisions E1 to E9 recorded 2026-12-05)
+  - [ ] 27.0 Prerequisites: core on Linux, Linux parser isolation (spike of two options, then choice), revision creation (26.B), Flutter UI shell on Windows and Linux (26.A)
+    - [ ] 27.0.1 Core crates build and pass their tests on Linux (WSL and CI)
+    - [ ] 27.0.2 Linux isolation spike: bubblewrap and Landlock plus seccomp, IS tests and measurements; stop for the E5 choice
+    - [ ] 27.0.3 Revision creation (26.B)
+    - [ ] 27.0.4 Flutter UI shell (26.A)
+  - [ ] 27.1 Hub and pairing (02-A1, 02-A6)
+  - [ ] 27.2 Sync and Ingest_Receipt (02-A2, 02-A3, 02-A5, 02-A8)
+  - [ ] 27.3 K1, Interim_Backup and Protection_Receipt (02-A9 to 02-A12)
+  - [ ] 27.4 Cleanup gate and Android Device (02-A4, 02-A7, RK-T01)## Notes
 
 - Tasks marked with `*` are optional document, schema or calculation checks and can be skipped for a faster first pass.
 - Each task references requirement IDs for traceability. Property checks cite the property numbers of `design.md`.

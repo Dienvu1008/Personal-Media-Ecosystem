@@ -15,14 +15,13 @@ path = "src/bin/pme_worker.rs"
 name = "pme_remove_sandbox"
 path = "src/bin/pme_remove_sandbox.rs"
 
-[dependencies]
+# The import pipeline is Windows-only in Phase 01 (its parser sandbox is), so are its dependencies.
+[target.'cfg(windows)'.dependencies]
 pme_catalog = { path = "../pme_catalog" }
 pme_storage = { path = "../pme_storage" }
+pme_sandbox = { path = "../pme_sandbox" }
 # Used only by the worker binary. The library never calls it: parsing happens in the sandbox.
 pme_mp4 = { path = "../pme_mp4" }
-
-[target.'cfg(windows)'.dependencies]
-pme_sandbox = { path = "../pme_sandbox" }
 
 [dev-dependencies]
 sha2 = "0.11.3"

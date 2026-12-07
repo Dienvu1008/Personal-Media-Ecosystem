@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Title | Phase 02 entry plan (proposal for the Reviewer) |
-| Status | Draft. Nothing in this document is approved. No Phase 02 code is written until the Reviewer decides section 4 |
+| Status | Draft. Decisions E1 to E9 recorded in section 7 (2026-12-05); increment 02.0 authorized |
 | Version | 0.1.0 |
 | Last updated | 2026-12-04 |
 | Linked requirements | [R19](../../.kiro/specs/personal-media-ecosystem/requirements.md) (19.6, 19.7, 19.11), [R24](../../.kiro/specs/personal-media-ecosystem/requirements.md) (24.6) |
@@ -63,4 +63,18 @@ Android comes last because no device or emulator is available yet and because ev
 
 ## 6. Status
 
-Proposal only. Waiting for decisions E1 to E9.
+Decisions recorded (section 7). Increment 02.0 started.
+
+## 7. Reviewer decisions (2026-12-05)
+
+| # | Decision |
+|---|---|
+| E1 | Hub on Linux; Devices on Android and Linux; Windows kept as a Device |
+| E2 | Flutter with flutter_rust_bridge for the UI. ADR-001 stays `Proposed` until the 02.0 UI shell runs on Windows and Linux |
+| E3 | Increments in the order of section 3 |
+| E4 | The Reviewer connects a physical Android device over USB with USB debugging. Not connected on 2026-12-05; needed by 02.4 |
+| E5 | Spike both Linux isolation options in 02.0 and bring the measurements back before choosing |
+| E6 | MinIO with object lock in Docker for tests; the real household target decided before 02.3 exits |
+| E7 | K1 in Phase 02 |
+| E8 | Each new dependency is proposed with alternatives when its increment starts; none is added without approval |
+| E9 | The agent opens PRs and merges after CI is green; gate decisions stay with the Reviewer |

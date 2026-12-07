@@ -4,7 +4,7 @@ name: ci
 # pull requests into main. Least privilege: read-only token, no secrets, no privileged triggers.
 on:
   push:
-    branches: ["feature/phase-01-*"]
+    branches: ["feature/phase-0*"]
   pull_request:
     branches: [main]
 
@@ -86,6 +86,26 @@ jobs:
           persist-credentials: false
       - name: Format
         run: cargo fmt --check
+      - name: Lint
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Tests
+        run: cargo test --workspace --locked
+
+  core-linux:
+    name: Core crates on Linux (lint, test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: core
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - name: Toolchain versions
+        run: |
+          rustc --version
+          cargo --version
       - name: Lint
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Tests
