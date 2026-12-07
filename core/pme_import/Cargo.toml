@@ -15,8 +15,8 @@ path = "src/bin/pme_worker.rs"
 name = "pme_remove_sandbox"
 path = "src/bin/pme_remove_sandbox.rs"
 
-# The import pipeline is Windows-only in Phase 01 (its parser sandbox is), so are its dependencies.
-[target.'cfg(windows)'.dependencies]
+# The import pipeline runs where its parser sandbox does: Windows and Linux.
+[target.'cfg(any(windows, target_os = "linux"))'.dependencies]
 pme_catalog = { path = "../pme_catalog" }
 pme_storage = { path = "../pme_storage" }
 pme_sandbox = { path = "../pme_sandbox" }

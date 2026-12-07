@@ -493,6 +493,7 @@ Task order follows the design's Phase 00 document production order and the appro
   - [ ] 27.0 Prerequisites: core on Linux, Linux parser isolation (spike of two options, then choice), revision creation (26.B), Flutter UI shell on Windows and Linux (26.A)
     - [x] 27.0.1 Core crates build and pass their tests on Linux (WSL and CI). 62 tests on WSL Ubuntu 24.04; CI job core-linux
     - [x] 27.0.2 Linux isolation spike: bubblewrap and Landlock plus seccomp, IS tests and measurements; stop for the E5 choice. Both pass; recommendation B in docs/12-roadmap/linux-isolation-spike.md
+    - [x] 27.0.2b Linux sandbox product version (Landlock plus seccomp, E5 = B) and import pipeline on Linux; docs/12-roadmap/linux-sandbox-v1.md
     - [ ] 27.0.3 Revision creation (26.B)
     - [ ] 27.0.4 Flutter UI shell (26.A)
   - [ ] 27.1 Hub and pairing (02-A1, 02-A6)

@@ -89,9 +89,14 @@ pub struct SourceMatch {
     pub revision_id: String,
 }
 
-/// Lower-cased path used to compare source paths (NTFS is case-insensitive).
+/// The key used to compare source paths. Windows: lower-cased with `\` (NTFS is case-insensitive).
+/// Elsewhere: the path as given (ext4 and most Unix file systems are case-sensitive).
 pub fn source_key(path: &str) -> String {
-    path.replace('/', "\\").to_lowercase()
+    if cfg!(windows) {
+        path.replace('/', "\\").to_lowercase()
+    } else {
+        path.to_string()
+    }
 }
 
 pub(crate) fn find_unchanged_source(

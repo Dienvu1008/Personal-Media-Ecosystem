@@ -4,7 +4,7 @@
 //! This library never parses media. Metadata extraction runs in the sandbox worker
 //! (`pme_worker`), which receives a read-only handle to the stored Original and returns one
 //! validated line of text.
-#![cfg(windows)]
+#![cfg(any(windows, target_os = "linux"))]
 
 pub mod classify;
 pub mod discover;

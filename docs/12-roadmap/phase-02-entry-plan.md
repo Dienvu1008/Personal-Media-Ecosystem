@@ -73,7 +73,7 @@ Decisions recorded (section 7). Increment 02.0 started.
 | E2 | Flutter with flutter_rust_bridge for the UI. ADR-001 stays `Proposed` until the 02.0 UI shell runs on Windows and Linux |
 | E3 | Increments in the order of section 3 |
 | E4 | The Reviewer connects a physical Android device over USB with USB debugging. Not connected on 2026-12-05; needed by 02.4 |
-| E5 | Spike both Linux isolation options in 02.0 and bring the measurements back before choosing |
+| E5 | Spike both Linux isolation options in 02.0 and bring the measurements back before choosing. **Chosen 2026-12-07: B, Landlock plus seccomp** ([linux-isolation-spike.md](./linux-isolation-spike.md)) |
 | E6 | MinIO with object lock in Docker for tests; the real household target decided before 02.3 exits |
 | E7 | K1 in Phase 02 |
 | E8 | Each new dependency is proposed with alternatives when its increment starts; none is added without approval |

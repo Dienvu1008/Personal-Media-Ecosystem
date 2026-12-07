@@ -214,10 +214,23 @@ fn commit_import_writes_everything_in_one_transaction() {
         "{}",
         events[0].detail
     );
-    // Both re-import shortcuts find it; the path comparison ignores case.
-    let same = w
+    // Both re-import shortcuts find it. On Windows the path comparison ignores case; elsewhere a
+    // path in another case is another file.
+    let other_case = w
         .find_unchanged_source(
             "d:\\photos\\trip\\img_0001.jpg",
+            1001,
+            1_700_000_000_000_000_001,
+        )
+        .unwrap();
+    if cfg!(windows) {
+        assert_eq!(other_case.unwrap().asset_id, done.asset_id);
+    } else {
+        assert!(other_case.is_none());
+    }
+    let same = w
+        .find_unchanged_source(
+            "D:\\Photos\\Trip\\IMG_0001.JPG",
             1001,
             1_700_000_000_000_000_001,
         )
@@ -300,7 +313,10 @@ fn equal_bytes_at_different_paths_make_two_assets_and_one_replica() {
         "an existing HEALTHY replica must not be re-stamped"
     );
     // The same path and hash twice is refused by the schema (backstop for idempotent import).
-    assert!(w.commit_import(&commit(5, "D:\\ONE\\A.JPG")).is_err());
+    assert!(w.commit_import(&commit(5, "D:\\one\\a.jpg")).is_err());
+    if cfg!(windows) {
+        assert!(w.commit_import(&commit(5, "D:\\ONE\\A.JPG")).is_err());
+    }
     assert_eq!(
         count(&r, "media_asset"),
         2,
