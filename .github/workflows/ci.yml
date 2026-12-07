@@ -4,7 +4,7 @@ name: ci
 # pull requests into main. Least privilege: read-only token, no secrets, no privileged triggers.
 on:
   push:
-    branches: ["feature/phase-0*"]
+    branches: ["feature/phase-0*", "spike/phase-0*"]
   pull_request:
     branches: [main]
 
@@ -110,3 +110,27 @@ jobs:
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Tests
         run: cargo test --workspace --locked
+
+  linux-isolation-spike:
+    name: Linux isolation spike (bubblewrap, Landlock plus seccomp)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: spikes/linux-isolation
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - name: Install bubblewrap and report kernel facts
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq bubblewrap
+          uname -r
+          cat /sys/kernel/security/lsm || true
+          cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns || true
+      - name: Lint
+        run: cargo clippy --all-targets -- -D warnings
+      - name: IS tests
+        run: cargo test -- --nocapture --test-threads=4
+      - name: Launch latency
+        run: cargo test --release --test is launch_latency -- --ignored --nocapture

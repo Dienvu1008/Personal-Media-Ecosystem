@@ -1,0 +1,21 @@
+[package]
+name = "pme_spike_linux_isolation"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Spike 27.0.2: two Linux parser-isolation mechanisms (bubblewrap, Landlock plus seccomp) under the same IS tests. Not product code."
+
+# A workspace of its own: spike code stays out of the core build.
+[workspace]
+members = ["."]
+
+[lib]
+name = "linux_isolation"
+path = "src/lib.rs"
+
+[[bin]]
+name = "probe"
+path = "src/bin/probe.rs"
+
+[dependencies]
+libc = "0.2"
