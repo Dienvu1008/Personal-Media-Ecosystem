@@ -3,7 +3,7 @@
 //! Removes the parser sandbox of each library and the AppContainer profile. Close the application
 //! first. Libraries, Catalogs, Originals and source files are not touched.
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 fn main() {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
     let mut profile = pme_import::CONTAINER_NAME.to_string();
@@ -37,5 +37,5 @@ fn main() {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "linux")))]
 fn main() {}

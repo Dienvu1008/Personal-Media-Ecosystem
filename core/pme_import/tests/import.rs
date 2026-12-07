@@ -1,4 +1,4 @@
-#![cfg(windows)]
+#![cfg(any(windows, target_os = "linux"))]
 //! Import pipeline tests (task 25.H). Test IDs refer to phase-01-design.md section 6.
 
 use pme_catalog::{CatalogReader, ContentHash, MetadataStatus, ReplicaState, Role, Tier};
@@ -6,8 +6,9 @@ use pme_import::{FileOutcome, ImportOptions, ImportReport, Importer};
 use pme_storage::{OriginalObjects, VerifyResult};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
-use std::fs::{self, OpenOptions};
+use std::fs;
 use std::io::{BufRead, BufReader};
+#[cfg(windows)]
 use std::os::windows::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -440,6 +441,7 @@ fn reimport_is_idempotent_and_a_changed_file_is_new() {
     assert_healthy_library(&deep);
 }
 
+#[cfg(windows)]
 #[test]
 fn the_same_folder_spelled_with_other_case_is_the_same_source() {
     let a = Area::new();
@@ -602,6 +604,68 @@ fn a_worker_that_fails_is_recorded_and_the_file_is_kept() {
     assert_eq!(metadata_of(&r, "p.jpg").0, MetadataStatus::FileTimeOnly);
     assert_healthy_library(&imp);
 }
+/// On Linux, names that differ only in case are different files and both are imported.
+#[cfg(target_os = "linux")]
+#[test]
+fn names_differing_in_case_are_different_files_on_linux() {
+    let a = Area::new();
+    write(&a.src().join("Pic.jpg"), &jpeg(1));
+    write(&a.src().join("PIC.jpg"), &jpeg(2));
+    let mut imp = a.importer();
+    let r = imp.import_folder(&a.src()).unwrap();
+    assert_eq!(r.counts.imported, 2, "{r:#?}");
+    let again = imp.import_folder(&a.src()).unwrap();
+    assert_eq!(
+        (again.counts.imported, again.counts.already_imported),
+        (0, 2)
+    );
+}
+
+/// Keeps a file unreadable for the importer until dropped: locked by another handle on Windows,
+/// mode 000 on Linux.
+struct Unreadable {
+    #[cfg(windows)]
+    _lock: fs::File,
+    #[cfg(target_os = "linux")]
+    path: PathBuf,
+}
+
+impl Unreadable {
+    fn new(path: &Path) -> Option<Unreadable> {
+        #[cfg(windows)]
+        {
+            Some(Unreadable {
+                _lock: fs::OpenOptions::new()
+                    .read(true)
+                    .share_mode(0)
+                    .open(path)
+                    .unwrap(),
+            })
+        }
+        #[cfg(target_os = "linux")]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(path, fs::Permissions::from_mode(0o000)).unwrap();
+            if fs::File::open(path).is_ok() {
+                // Running as root: mode 000 does not stop reading.
+                fs::set_permissions(path, fs::Permissions::from_mode(0o644)).unwrap();
+                return None;
+            }
+            Some(Unreadable {
+                path: path.to_path_buf(),
+            })
+        }
+    }
+}
+
+#[cfg(target_os = "linux")]
+impl Drop for Unreadable {
+    fn drop(&mut self) {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = fs::set_permissions(&self.path, fs::Permissions::from_mode(0o644));
+    }
+}
+
 /// T-OR2 / H9: a locked file fails alone; the run goes on; a later run converges.
 #[test]
 fn one_unreadable_file_does_not_stop_the_run() {
@@ -611,11 +675,10 @@ fn one_unreadable_file_does_not_stop_the_run() {
         write(&s.join(format!("ok{i}.jpg")), &jpeg(i));
     }
     write(&s.join("locked.jpg"), &jpeg(50));
-    let lock = OpenOptions::new()
-        .read(true)
-        .share_mode(0)
-        .open(s.join("locked.jpg"))
-        .unwrap();
+    let Some(lock) = Unreadable::new(&s.join("locked.jpg")) else {
+        eprintln!("cannot make a file unreadable here (root); skipping");
+        return;
+    };
     let mut imp = a.importer();
     let r = imp.import_folder(&s).unwrap();
     assert_eq!((r.counts.imported, r.counts.failed), (4, 1), "{r:#?}");
@@ -653,6 +716,7 @@ fn links_and_junctions_are_not_followed() {
     write(&outside.join("secret.jpg"), &jpeg(1));
     write(&a.src().join("inside.jpg"), &jpeg(2));
     let link = a.src().join("link-to-outside");
+    #[cfg(windows)]
     let ok = Command::new("cmd")
         .args(["/c", "mklink", "/J"])
         .arg(&link)
@@ -660,6 +724,8 @@ fn links_and_junctions_are_not_followed() {
         .output()
         .map(|o| o.status.success())
         .unwrap_or(false);
+    #[cfg(target_os = "linux")]
+    let ok = std::os::unix::fs::symlink(&outside, &link).is_ok();
     if !ok {
         eprintln!("junction could not be created here; skipping the link assertion");
         return;
@@ -675,6 +741,7 @@ fn links_and_junctions_are_not_followed() {
         r.skipped_entries
     );
     assert!(outside.join("secret.jpg").exists());
+    #[cfg(windows)]
     let _ = Command::new("cmd")
         .args(["/c", "rmdir"])
         .arg(&link)
@@ -929,12 +996,15 @@ fn removing_the_sandbox_leaves_the_library_intact() {
         let r = imp.import_folder(&a.src()).unwrap();
         assert_eq!(metadata_of(&r, "v.mp4").0, MetadataStatus::Extracted);
     }
-    assert!(pme_sandbox::profile_exists(&profile).unwrap());
+    assert_eq!(
+        pme_sandbox::profile_exists(&profile).unwrap(),
+        cfg!(windows)
+    );
     assert!(
         a.lib()
             .join("sandbox")
             .join("tool")
-            .join("pme_worker.exe")
+            .join(pme_import::uninstall::WORKER_FILE)
             .exists()
     );
     let keep = |s: &Snap| -> Snap {
@@ -948,7 +1018,11 @@ fn removing_the_sandbox_leaves_the_library_intact() {
 
     let r = pme_import::remove_sandbox(&[a.lib()], &profile).unwrap();
     assert_eq!(r.folders_removed, vec![a.lib()]);
-    assert!(r.profile_removed);
+    assert_eq!(
+        r.profile_removed,
+        cfg!(windows),
+        "nothing to remove on Linux"
+    );
     assert!(!a.lib().join("sandbox").exists());
     assert!(!pme_sandbox::profile_exists(&profile).unwrap());
     assert_eq!(keep(&snapshot(&a.lib())), lib_before, "the library changed");
@@ -986,11 +1060,11 @@ fn removal_refuses_a_sandbox_folder_with_unknown_files() {
             && a.lib()
                 .join("sandbox")
                 .join("tool")
-                .join("pme_worker.exe")
+                .join(pme_import::uninstall::WORKER_FILE)
                 .exists()
     );
     assert!(
-        pme_sandbox::profile_exists(&profile).unwrap(),
+        pme_sandbox::profile_exists(&profile).unwrap() == cfg!(windows),
         "the profile must stay when nothing was removed"
     );
     fs::remove_file(&stray).unwrap();
@@ -998,5 +1072,6 @@ fn removal_refuses_a_sandbox_folder_with_unknown_files() {
         pme_import::remove_sandbox(&[a.lib()], &profile)
             .unwrap()
             .profile_removed
+            == cfg!(windows)
     );
 }

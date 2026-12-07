@@ -176,7 +176,7 @@ fn deploy_worker(
 ) -> std::result::Result<Sandbox, String> {
     let dir = library.join("sandbox").join("tool");
     fs::create_dir_all(&dir).map_err(|e| format!("cannot create tool folder: {e}"))?;
-    let exe = dir.join("pme_worker.exe");
+    let exe = dir.join(crate::uninstall::WORKER_FILE);
     let same = match (fs::metadata(worker_source), fs::metadata(&exe)) {
         (Ok(a), Ok(b)) => a.len() == b.len() && fs::read(worker_source).ok() == fs::read(&exe).ok(),
         _ => false,

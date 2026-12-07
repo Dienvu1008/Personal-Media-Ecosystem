@@ -10,7 +10,12 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-const WORKER_FILE: &str = "pme_worker.exe";
+/// File name of the installed worker on this platform.
+pub const WORKER_FILE: &str = if cfg!(windows) {
+    "pme_worker.exe"
+} else {
+    "pme_worker"
+};
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct SandboxRemoval {
@@ -48,7 +53,7 @@ impl std::fmt::Display for RemovalError {
 
 impl std::error::Error for RemovalError {}
 
-/// The folder must contain exactly `tool\pme_worker.exe` (or less) and nothing else.
+/// The folder must contain exactly `tool/<WORKER_FILE>` (or less) and nothing else.
 fn check_contents(sandbox: &Path) -> Result<(), RemovalError> {
     let io = |e| RemovalError::Io(sandbox.to_path_buf(), e);
     for e in fs::read_dir(sandbox).map_err(io)? {
