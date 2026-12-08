@@ -71,7 +71,7 @@ Expected size: tokio, hyper, rustls and aws-lc-rs bring in roughly 60 to 90 crat
 ## 6. Reviewer decisions (2026-12-07)
 | # | Decision |
 |---|---|
-| Q1 | D1, D3 to D7 and N-CI approved. One crate of the rustls project is named directly: `rustls-webpki`, to read the public key of a peer certificate for the fingerprint. It is already a dependency of rustls (same version), so the dependency tree does not grow. `http-body-util` is not used |
+| Q1 | D1, D3 to D7 and N-CI approved. Two crates of the rustls project are named directly: `rustls-webpki`, to read the public key of a peer certificate for the fingerprint, and `rustls-pki-types`, the certificate and key types it takes. Both are already dependencies of rustls (same versions), so the dependency tree does not grow. `http-body-util` is not used |
 | Q2 | Option (a). aws-lc-rs is the provisional provider for TLS and certificate signing in 02.1, selected in one place behind rustls's `CryptoProvider`. ADR-026 stays `Proposed`; before 02.3 the Reviewer confirms its criteria and weights and the spike runs, and its result confirms or replaces this provider. Note added to ADR-026 section 8 |
 | Q3 | D8 approved: DPAPI on Windows, a file of mode 0600 on Linux, Secret Service optional later. Disclosed as a limitation |
 | Q4 | HTTP/1.1 over TLS 1.3 with JSON control messages is recorded as a provisional ADR-012 transport decision, confirmed or revised at the end of 02.2. ADR-012 stays `Proposed`. Note added to ADR-012 section 8 |
