@@ -19,6 +19,7 @@ pme_link = { path = "../../core/pme_link" }
 
 [target.'cfg(any(windows, target_os = "linux"))'.dependencies]
 pme_import = { path = "../../core/pme_import" }
+pme_catalog = { path = "../../core/pme_catalog" }
 
 [dev-dependencies]
 pme_catalog = { path = "../../core/pme_catalog" }

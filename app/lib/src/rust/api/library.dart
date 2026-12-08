@@ -21,6 +21,30 @@ String? libraryPath() => RustLib.instance.api.crateApiLibraryLibraryPath();
 Stream<ImportProgress> importFolder({required String folder}) =>
     RustLib.instance.api.crateApiLibraryImportFolder(folder: folder);
 
+/// Sends the open library to the paired Hub, with a progress event after each revision.
+Stream<SyncProgressInfo> syncToHub() =>
+    RustLib.instance.api.crateApiLibrarySyncToHub();
+
+Future<void> setPrivacy({required String assetId, required String privacy}) =>
+    RustLib.instance.api.crateApiLibrarySetPrivacy(
+      assetId: assetId,
+      privacy: privacy,
+    );
+
+Future<AssetHubState> assetHubState({required String assetId}) =>
+    RustLib.instance.api.crateApiLibraryAssetHubState(assetId: assetId);
+
+Future<List<ConflictInfo>> syncConflicts() =>
+    RustLib.instance.api.crateApiLibrarySyncConflicts();
+
+Future<BigInt> resolveConflict({
+  required String assetId,
+  required bool sendAsNew,
+}) => RustLib.instance.api.crateApiLibraryResolveConflict(
+  assetId: assetId,
+  sendAsNew: sendAsNew,
+);
+
 Future<int> addRevision({required String assetId, required String file}) =>
     RustLib.instance.api.crateApiLibraryAddRevision(
       assetId: assetId,

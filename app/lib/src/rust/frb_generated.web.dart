@@ -36,7 +36,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RustStreamSink<SyncProgressInfo> dco_decode_StreamSink_sync_progress_info_Sse(
+    dynamic raw,
+  );
+
+  @protected
   String dco_decode_String(dynamic raw);
+
+  @protected
+  AssetHubState dco_decode_asset_hub_state(dynamic raw);
 
   @protected
   bool dco_decode_bool(dynamic raw);
@@ -46,6 +54,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int dco_decode_box_autoadd_u_32(dynamic raw);
+
+  @protected
+  ConflictInfo dco_decode_conflict_info(dynamic raw);
 
   @protected
   FailedFile dco_decode_failed_file(dynamic raw);
@@ -64,6 +75,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<String> dco_decode_list_String(dynamic raw);
+
+  @protected
+  List<ConflictInfo> dco_decode_list_conflict_info(dynamic raw);
 
   @protected
   List<FailedFile> dco_decode_list_failed_file(dynamic raw);
@@ -102,6 +116,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RevisionInfo dco_decode_revision_info(dynamic raw);
 
   @protected
+  SyncProgressInfo dco_decode_sync_progress_info(dynamic raw);
+
+  @protected
   TierInfo dco_decode_tier_info(dynamic raw);
 
   @protected
@@ -112,6 +129,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int dco_decode_u_32(dynamic raw);
+
+  @protected
+  BigInt dco_decode_u_64(dynamic raw);
 
   @protected
   int dco_decode_u_8(dynamic raw);
@@ -128,7 +148,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RustStreamSink<SyncProgressInfo> sse_decode_StreamSink_sync_progress_info_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   String sse_decode_String(SseDeserializer deserializer);
+
+  @protected
+  AssetHubState sse_decode_asset_hub_state(SseDeserializer deserializer);
 
   @protected
   bool sse_decode_bool(SseDeserializer deserializer);
@@ -138,6 +166,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
+
+  @protected
+  ConflictInfo sse_decode_conflict_info(SseDeserializer deserializer);
 
   @protected
   FailedFile sse_decode_failed_file(SseDeserializer deserializer);
@@ -156,6 +187,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<String> sse_decode_list_String(SseDeserializer deserializer);
+
+  @protected
+  List<ConflictInfo> sse_decode_list_conflict_info(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<FailedFile> sse_decode_list_failed_file(SseDeserializer deserializer);
@@ -200,6 +236,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RevisionInfo sse_decode_revision_info(SseDeserializer deserializer);
 
   @protected
+  SyncProgressInfo sse_decode_sync_progress_info(SseDeserializer deserializer);
+
+  @protected
   TierInfo sse_decode_tier_info(SseDeserializer deserializer);
 
   @protected
@@ -210,6 +249,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int sse_decode_u_32(SseDeserializer deserializer);
+
+  @protected
+  BigInt sse_decode_u_64(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_8(SseDeserializer deserializer);
@@ -233,7 +275,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_StreamSink_sync_progress_info_Sse(
+    RustStreamSink<SyncProgressInfo> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_String(String self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_asset_hub_state(AssetHubState self, SseSerializer serializer);
 
   @protected
   void sse_encode_bool(bool self, SseSerializer serializer);
@@ -246,6 +297,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_conflict_info(ConflictInfo self, SseSerializer serializer);
 
   @protected
   void sse_encode_failed_file(FailedFile self, SseSerializer serializer);
@@ -267,6 +321,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_conflict_info(
+    List<ConflictInfo> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_failed_file(
@@ -323,6 +383,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_revision_info(RevisionInfo self, SseSerializer serializer);
 
   @protected
+  void sse_encode_sync_progress_info(
+    SyncProgressInfo self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_tier_info(TierInfo self, SseSerializer serializer);
 
   @protected
@@ -333,6 +399,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_u_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_u_64(BigInt self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_8(int self, SseSerializer serializer);

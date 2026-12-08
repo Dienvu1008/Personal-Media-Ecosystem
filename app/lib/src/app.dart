@@ -130,7 +130,7 @@ class _HomePageState extends State<HomePage> {
         onFinished: () => setState(() => _generation++),
       ),
       PostureView(key: ValueKey('posture-$_generation'), api: widget.api),
-      HubView(hub: widget.hub),
+      HubView(hub: widget.hub, library: widget.api),
     ];
     return Scaffold(
       appBar: AppBar(
@@ -310,12 +310,44 @@ class AssetView extends StatefulWidget {
 
 class _AssetViewState extends State<AssetView> {
   late Future<List<RevisionInfo>> _revisions;
+  late Future<AssetHubState> _hub;
   String? _message;
 
   @override
   void initState() {
     super.initState();
     _revisions = widget.api.revisions(widget.item.assetId);
+    _hub = widget.api.assetHubState(widget.item.assetId);
+  }
+
+  Future<void> _setPrivacy(String privacy) async {
+    try {
+      await widget.api.setPrivacy(widget.item.assetId, privacy);
+      setState(() {
+        _message = switch (privacy) {
+          'Hidden' => 'Hidden: it no longer appears in the timeline.',
+          'Vault' => 'In the Vault: it no longer appears in the timeline and stays on this device.',
+          _ => 'Visible in the timeline again.',
+        };
+        _hub = widget.api.assetHubState(widget.item.assetId);
+      });
+    } catch (e) {
+      setState(() => _message = 'Not changed: $e');
+    }
+  }
+
+  static String hubText(AssetHubState s) {
+    if (s.privacy == 'Vault') return 'Stays on this device (Vault).';
+    switch (s.hubState) {
+      case 'tombstoned':
+        return 'Deleted at the Hub. It is still here.';
+      case 'trashed':
+        return 'In the trash at the Hub.';
+    }
+    if (s.atHub == 0) return 'Not sent to the Hub yet.';
+    final rest = s.revisions - s.atHub;
+    return 'At the Hub: ${s.atHub} of ${s.revisions} revisions'
+        '${rest > 0 ? ', $rest waiting' : ''}. Not yet protected by a backup.';
   }
 
   Future<void> _addRevision() async {
@@ -347,6 +379,33 @@ class _AssetViewState extends State<AssetView> {
         children: [
           if (_message != null)
             Padding(padding: const EdgeInsets.all(16), child: Text(_message!)),
+          FutureBuilder<AssetHubState>(
+            future: _hub,
+            builder: (context, snap) {
+              final s = snap.data;
+              if (s == null) return const SizedBox.shrink();
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(hubText(s), key: const Key('asset-hub-state')),
+                    const SizedBox(height: 8),
+                    SegmentedButton<String>(
+                      key: const Key('asset-privacy'),
+                      segments: const [
+                        ButtonSegment(value: 'Normal', label: Text('Visible')),
+                        ButtonSegment(value: 'Hidden', label: Text('Hidden')),
+                        ButtonSegment(value: 'Vault', label: Text('Vault')),
+                      ],
+                      selected: {s.privacy},
+                      onSelectionChanged: (v) => _setPrivacy(v.first),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
           Expanded(
             child: FutureBuilder<List<RevisionInfo>>(
               future: _revisions,
