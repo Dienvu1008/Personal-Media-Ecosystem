@@ -4,11 +4,11 @@
 |---|---|
 | Title | Catalog schema 1.0 (Phase 01, task 25.F) |
 | Status | Draft |
-| Version | 0.1.0 |
-| Last updated | 2026-12-02 |
+| Version | 0.1.1 |
+| Last updated | 2026-12-08 |
 | Linked requirements | [R19](../../.kiro/specs/personal-media-ecosystem/requirements.md) (19.1, 19.2), [R25](../../.kiro/specs/personal-media-ecosystem/requirements.md) (25.2, 25.4) |
 | ADR status | ADR-001, ADR-002, ADR-006, ADR-007 and ADR-008 remain Proposed; this document uses their working-model constraints only |
-| Schema version | `1.2` (`MAJOR.MINOR`), constant `SCHEMA_VERSION` in `core/pme_catalog/src/lib.rs`, stored in `meta.schema_version` |
+| Schema version | `1.3` (`MAJOR.MINOR`), constant `SCHEMA_VERSION` in `core/pme_catalog/src/lib.rs`, stored in `meta.schema_version` |
 | Scope | Windows desktop, single Device, Mode A. No Hub, no sync, no encryption, no AI, no pairing, no purge |
 | Source of truth | [`core/pme_catalog/migrations/0001_schema_1_0.sql`](../../core/pme_catalog/migrations/0001_schema_1_0.sql). The SQL is the contract. The Rust crate is one implementation of it (ADR-002 Policy B keeps domain contracts independent of Rust) |
 | Related | [phase-01-design.md](./phase-01-design.md) sections 3 and 4, [domain-model.md](../02-architecture/domain-model.md), [replication-integrity-health.md](../06-storage/replication-integrity-health.md) section 3 |
@@ -45,6 +45,7 @@ Vocabularies: Protection_Tier `Standard | Important | Critical`; Privacy_Class `
 | 1.0 (amended) | 2026-12-02 | Component role ideo added by Reviewer decision (standalone video files). Applied **in place** to 1.0 and not as 1.1, because no catalog with real data had been created: 1.0 existed only in test scratch databases, and changing a CHECK list in SQLite needs a table rebuild that a MINOR migration would have to carry for no benefit. If any 1.0 catalog without ideo exists on someone's machine, it is still opened as 1.0 but its media_component CHECK refuses the ideo role. The writer would then fail an insert, and no data would be lost. Recreate such a catalog; there is none in the Reviewer's environment to the best of this record |
 | 1.1 | 2026-12-02 | Additive MINOR change for task 25.H, in [`0002_schema_1_1.sql`](../../core/pme_catalog/migrations/0002_schema_1_1.sql): `media_source` (append-only; unique source key and hash), `audit_event` (append-only; hash chain), `revision_metadata` (status `extracted`, `file-time-only`, `unparseable` or `unsupported`; may be refreshed, never deleted). The writer upgrades a 1.0 catalog in one transaction; a reader refuses an older MINOR with `NeedsMigration`. Details: [import-pipeline-v1.md](./import-pipeline-v1.md) |
 | 1.2 | 2026-12-02 | Additive MINOR change for task 25.I, in [`0003_schema_1_2.sql`](../../core/pme_catalog/migrations/0003_schema_1_2.sql): partial index `timeline_order` for the timeline order. No table changes. Details: [browse-read-models-v1.md](./browse-read-models-v1.md) |
+| 1.3 | 2026-12-08 | Additive MINOR change for increment 02.1, in [`0004_schema_1_3.sql`](../../core/pme_catalog/migrations/0004_schema_1_3.sql): the Hub's Device registry, tables `pairing_token`, `device` and `revocation_list_version`, with triggers that refuse deletion, edits of identity fields, transitions out of Revoked or Rejected and a shrinking list version. Details: [hub-pairing-v1.md](./hub-pairing-v1.md) |
 
 A change to a table or rule adds a row here and a new numbered file in `migrations/`. A MINOR change must be readable by software that knows the MAJOR. A change that older software could misread is a MAJOR change.
 

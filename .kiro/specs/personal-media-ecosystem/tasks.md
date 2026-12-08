@@ -496,13 +496,13 @@ Task order follows the design's Phase 00 document production order and the appro
     - [x] 27.0.2b Linux sandbox product version (Landlock plus seccomp, E5 = B) and import pipeline on Linux; docs/12-roadmap/linux-sandbox-v1.md
     - [x] 27.0.3 Revision creation (26.B). docs/12-roadmap/revisions-v1.md
     - [x] 27.0.4 Flutter UI shell (26.A). Windows and Linux; docs/12-roadmap/ui-shell-v1.md
-  - [ ] 27.1 Hub and pairing (02-A1, 02-A6). Design and dependencies approved 2026-12-07 (docs/12-roadmap/phase-02-1-hub-pairing-proposal.md, Q1 to Q5)
-    - [ ] 27.1.1 pme_identity: Ed25519 key, fingerprint, self-signed certificate, key storage (DPAPI, 0600 file)
-    - [ ] 27.1.2 Catalog schema 1.3: Device registry, pairing tokens, revocation list version
-    - [ ] 27.1.3 pme_hub and pme_link: pinned mutual TLS 1.3, pairing ceremony, access tokens, revocation, Hub command-line tool
-    - [ ] 27.1.4 02-A1 and 02-A6 automated, with weakening checks; Hub on Linux and Device on Windows over the network
-    - [ ] 27.1.5 App: Pair with a Hub screen
-    - [ ] 27.1.6 cargo-deny in CI (N-CI)
+  - [ ] 27.1 Hub and pairing (02-A1, 02-A6). Design and dependencies approved 2026-12-07 (docs/12-roadmap/phase-02-1-hub-pairing-proposal.md, Q1 to Q5). Implemented: docs/12-roadmap/hub-pairing-v1.md; gate pending
+    - [x] 27.1.1 pme_identity: Ed25519 key, fingerprint, self-signed certificate, key storage (DPAPI, 0600 file)
+    - [x] 27.1.2 Catalog schema 1.3: Device registry, pairing tokens, revocation list version
+    - [x] 27.1.3 pme_hub and pme_link: pinned mutual TLS 1.3, pairing ceremony, access tokens, revocation, Hub command-line tool
+    - [x] 27.1.4 02-A1 and 02-A6 automated, with weakening checks; Hub on Linux and Device on Windows over the network
+    - [x] 27.1.5 App: Pair with a Hub screen
+    - [x] 27.1.6 cargo-deny in CI (N-CI)
   - [ ] 27.2 Sync and Ingest_Receipt (02-A2, 02-A3, 02-A5, 02-A8)
   - [ ] 27.3 K1, Interim_Backup and Protection_Receipt (02-A9 to 02-A12)
   - [ ] 27.4 Cleanup gate and Android Device (02-A4, 02-A7, RK-T01)## Notes

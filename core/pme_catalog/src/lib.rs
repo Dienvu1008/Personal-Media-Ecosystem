@@ -14,6 +14,7 @@ mod browse;
 mod error;
 mod import;
 mod model;
+mod registry;
 
 pub use audit::{AuditProblem, AuditRecord, AuditSummary, json_string};
 pub use browse::{
@@ -25,6 +26,10 @@ pub use import::{
     RevisionCommitted, RevisionRecord, SourceMatch,
 };
 pub use model::*;
+pub use registry::{
+    ConfirmResult, DeviceRecord, DeviceState, MAX_FAILED_ATTEMPTS, NewPairingToken, PairingRefusal,
+    PresentResult, Presentation, RevocationReason,
+};
 
 use rusqlite::{Connection, OpenFlags, OptionalExtension, TransactionBehavior, params};
 use std::fs::{File, OpenOptions, TryLockError};
@@ -33,7 +38,7 @@ use std::time::Duration;
 
 /// The one place the schema version this software writes is defined. The same value is stored in
 /// the database (`meta.schema_version`).
-pub const SCHEMA_VERSION: SchemaVersion = SchemaVersion { major: 1, minor: 2 };
+pub const SCHEMA_VERSION: SchemaVersion = SchemaVersion { major: 1, minor: 3 };
 
 /// Every schema version in order. A fresh catalog applies all of them; an older catalog applies the
 /// ones it lacks. A MINOR step may only add; it never changes or removes anything that exists.
@@ -52,6 +57,10 @@ const MIGRATIONS: &[(SchemaVersion, &str)] = &[
     (
         SchemaVersion { major: 1, minor: 2 },
         include_str!("../migrations/0003_schema_1_2.sql"),
+    ),
+    (
+        SchemaVersion { major: 1, minor: 3 },
+        include_str!("../migrations/0004_schema_1_3.sql"),
     ),
 ];
 
@@ -299,6 +308,24 @@ macro_rules! read_api {
         }
         pub fn list_stored_objects(&self) -> Result<Vec<ContentHash>> {
             import::list_stored_objects(&self.conn)
+        }
+        /// Every Device registry entry, in pairing order. Revoked and Rejected entries included.
+        pub fn list_devices(&self) -> Result<Vec<DeviceRecord>> {
+            registry::list_devices(&self.conn)
+        }
+        pub fn device(&self, device_id: &str) -> Result<Option<DeviceRecord>> {
+            registry::device(&self.conn, device_id)
+        }
+        /// The registry entry pinned to a fingerprint (64 lowercase hex digits), in any state.
+        pub fn device_by_fingerprint(&self, fingerprint: &str) -> Result<Option<DeviceRecord>> {
+            registry::device_by_fingerprint(&self.conn, fingerprint)
+        }
+        pub fn revocation_list_version(&self) -> Result<u64> {
+            registry::revocation_list_version(&self.conn)
+        }
+        /// Pairing tokens that can still be presented at `now` (Unix seconds).
+        pub fn open_pairing_tokens(&self, now: i64) -> Result<u64> {
+            registry::open_pairing_tokens(&self.conn, now)
         }
         /// A recorded source with the same path, size and modified time (re-import shortcut).
         pub fn find_unchanged_source(

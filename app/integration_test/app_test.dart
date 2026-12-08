@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:pme_app/src/app.dart';
+import 'package:pme_app/src/hub_api.dart';
 import 'package:pme_app/src/library_api.dart';
 import 'package:pme_app/src/rust/frb_generated.dart';
 
@@ -21,15 +22,21 @@ class ScriptedDialogs implements Dialogs {
   Future<String?> pickFile(String title) async => null;
 }
 
-List<int> jpeg(int seed) =>
-    [0xFF, 0xD8, 0xFF, 0xE0, ...List.generate(3000, (i) => (i * seed) & 0xFF)];
+List<int> jpeg(int seed) => [
+  0xFF,
+  0xD8,
+  0xFF,
+  0xE0,
+  ...List.generate(3000, (i) => (i * seed) & 0xFF),
+];
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async => await RustLib.init());
 
-  testWidgets('import a folder and see it in the timeline and posture',
-      (tester) async {
+  testWidgets('import a folder and see it in the timeline and posture', (
+    tester,
+  ) async {
     final root = Directory.systemTemp.createTempSync('pme_app_it_');
     final src = Directory('${root.path}/photos')..createSync();
     for (var i = 1; i <= 3; i++) {
@@ -38,13 +45,17 @@ void main() {
     File('${src.path}/notes.txt').writeAsStringSync('not media');
     final before = {
       for (final f in src.listSync().whereType<File>())
-        f.path: f.readAsBytesSync().toString()
+        f.path: f.readAsBytesSync().toString(),
     };
     final library = '${root.path}/library';
 
-    await tester.pumpWidget(PmeApp(
+    await tester.pumpWidget(
+      PmeApp(
         api: const RustLibraryApi(),
-        dialogs: ScriptedDialogs([library, src.path])));
+        dialogs: ScriptedDialogs([library, src.path]),
+        hub: const RustHubApi(),
+      ),
+    );
     await tester.tap(find.byKey(const Key('open-library')));
     await tester.pumpAndSettle();
     expect(find.text('The library is empty. Import a folder.'), findsOneWidget);

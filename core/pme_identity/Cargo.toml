@@ -1,0 +1,33 @@
+[package]
+name = "pme_identity"
+version = "0.1.0"
+description = "Device and Hub identity (increment 02.1): Ed25519 key KI, fingerprint, self-signed certificate, key storage. No network code."
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+# Certificate generation and Ed25519 signing. aws-lc-rs is the provisional provider (ADR-026 note,
+# Reviewer decision Q2); it is named only here and in pme_link.
+rcgen = { version = "0.14.12", default-features = false, features = ["aws_lc_rs", "crypto"] }
+# The provider itself. `prebuilt-nasm` uses the assembly objects shipped with aws-lc-sys on Windows
+# x86_64 instead of requiring NASM on the build machine (the same choice rustls makes by default).
+aws-lc-rs = { version = "1.19.0", default-features = false, features = ["aws-lc-sys", "prebuilt-nasm"] }
+# Reads the public key of a certificate. Already a dependency of rustls, same version.
+rustls-webpki = { version = "0.103.17", default-features = false, features = ["alloc"] }
+# Certificate and key types shared by rcgen, rustls and webpki. Already a dependency of rustls.
+rustls-pki-types = "1.14"
+sha2 = "0.11.3"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.101.0", features = [
+  "Win32_Foundation",
+  "Win32_Security_Cryptography",
+] }
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+rcgen = { version = "0.14.12", default-features = false, features = ["aws_lc_rs", "crypto"] }
