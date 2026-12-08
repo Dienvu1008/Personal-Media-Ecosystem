@@ -3,8 +3,8 @@
 | Field | Value |
 |---|---|
 | Title | Increment 02.1: Hub and pairing, design and dependency proposal |
-| Status | Draft. Proposal for the Reviewer (rule E8); nothing in it is approved and no 02.1 code exists |
-| Version | 0.1.0 |
+| Status | Approved. The Reviewer answered Q1 to Q5 on 2026-12-07 (section 6); 02.1 implementation started |
+| Version | 0.2.0 |
 | Last updated | 2026-12-07 |
 | Linked requirements | [R15](../../.kiro/specs/personal-media-ecosystem/requirements.md) (15.2, 15.11), [R29](../../.kiro/specs/personal-media-ecosystem/requirements.md) (29.1), [R19](../../.kiro/specs/personal-media-ecosystem/requirements.md) (19.6, 19.11) |
 | Basis | [phase-02-entry-plan.md](./phase-02-entry-plan.md) increment 02.1 (02-A1, 02-A6); [device-identity.md](../08-security/device-identity.md) sections 3 to 7; [node-trust.md](../08-security/node-trust.md) section 8.1; [ADR-012](../11-decisions/ADR-012.md) and [ADR-026](../11-decisions/ADR-026.md) (both `Proposed`) |
@@ -68,3 +68,11 @@ Expected size: tokio, hyper, rustls and aws-lc-rs bring in roughly 60 to 90 crat
 5. 02-A1 and 02-A6 as automated tests, with weakening checks (for example: accept any certificate; skip the registry check on a request; keep a token valid after revocation).
 6. App: "Pair with a Hub" screen.
 7. Report and gate.
+## 6. Reviewer decisions (2026-12-07)
+| # | Decision |
+|---|---|
+| Q1 | D1, D3 to D7 and N-CI approved. One crate of the rustls project is named directly: `rustls-webpki`, to read the public key of a peer certificate for the fingerprint. It is already a dependency of rustls (same version), so the dependency tree does not grow. `http-body-util` is not used |
+| Q2 | Option (a). aws-lc-rs is the provisional provider for TLS and certificate signing in 02.1, selected in one place behind rustls's `CryptoProvider`. ADR-026 stays `Proposed`; before 02.3 the Reviewer confirms its criteria and weights and the spike runs, and its result confirms or replaces this provider. Note added to ADR-026 section 8 |
+| Q3 | D8 approved: DPAPI on Windows, a file of mode 0600 on Linux, Secret Service optional later. Disclosed as a limitation |
+| Q4 | HTTP/1.1 over TLS 1.3 with JSON control messages is recorded as a provisional ADR-012 transport decision, confirmed or revised at the end of 02.2. ADR-012 stays `Proposed`. Note added to ADR-012 section 8 |
+| Q5 | The Hub's administration (start pairing, list, confirm, reject, revoke) is a command-line tool in 02.1; a UI comes later |
