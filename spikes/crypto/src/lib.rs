@@ -83,6 +83,7 @@ pub trait Suite: Sync {
 }
 
 /// Every suite compiled in.
+#[allow(clippy::vec_init_then_push)] // the pushes depend on features
 pub fn suites() -> Vec<&'static dyn Suite> {
     let mut v: Vec<&'static dyn Suite> = Vec::new();
     #[cfg(feature = "rustcrypto")]
