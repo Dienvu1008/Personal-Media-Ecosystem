@@ -7,7 +7,7 @@
 //! "Hub's own administrator credential" of A-I05 in 02.1; a separate credential is later work.
 
 use crate::hub::Hub;
-use pme_catalog::{ConfirmResult, DeviceRecord, RevocationReason};
+use pme_catalog::{AssetSummary, ConfirmResult, DeviceRecord, Privacy, RevocationReason};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -17,10 +17,40 @@ pub enum AdminRequest {
     Fingerprint,
     PairStart,
     PairList,
-    PairConfirm { device_id: String },
-    PairReject { device_id: String },
+    PairConfirm {
+        device_id: String,
+    },
+    PairReject {
+        device_id: String,
+    },
     Devices,
-    Revoke { device_id: String, reason: String },
+    Revoke {
+        device_id: String,
+        reason: String,
+    },
+    /// Normal assets; Hidden and Vault ones are only counted (02-A8).
+    Assets,
+    Asset {
+        asset_id: String,
+    },
+    Trash {
+        asset_id: String,
+    },
+    Restore {
+        asset_id: String,
+    },
+    DeleteNow {
+        asset_id: String,
+    },
+    Privacy {
+        asset_id: String,
+        privacy: String,
+    },
+    /// Shows, or with `days` sets, the Maximum_Offline_Period of a Device class.
+    OfflinePeriod {
+        class: String,
+        days: Option<i64>,
+    },
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -74,6 +104,17 @@ pub fn device_json(d: &DeviceRecord) -> Value {
     })
 }
 
+pub fn asset_json(a: &AssetSummary) -> Value {
+    json!({
+        "asset_id": a.asset_id,
+        "name": a.original_name,
+        "state": a.lifecycle.as_str(),
+        "privacy": a.privacy.as_str(),
+        "tombstoned": a.tombstoned,
+        "revisions": a.revisions,
+    })
+}
+
 impl Hub {
     /// Runs one administration request for `actor`.
     pub fn admin(&self, req: &AdminRequest, actor: &str) -> AdminResponse {
@@ -116,6 +157,48 @@ impl Hub {
                 };
                 match self.revoke(device_id, why, actor) {
                     Ok(v) => ok(json!({ "revocation_list_version": v })),
+                    Err(e) => err(e),
+                }
+            }
+            AdminRequest::Assets => match self.assets() {
+                Ok((list, left_out)) => ok(json!({
+                    "assets": list.iter().map(asset_json).collect::<Vec<_>>(),
+                    "not_listed": left_out,
+                })),
+                Err(e) => err(e),
+            },
+            AdminRequest::Asset { asset_id } => match self.asset(asset_id) {
+                Ok(Some(a)) => ok(asset_json(&a)),
+                Ok(None) => err("no such asset"),
+                Err(e) => err(e),
+            },
+            AdminRequest::Trash { asset_id } => match self.trash(asset_id, actor) {
+                Ok(()) => ok(Value::Null),
+                Err(e) => err(e),
+            },
+            AdminRequest::Restore { asset_id } => match self.restore(asset_id, actor) {
+                Ok(()) => ok(Value::Null),
+                Err(e) => err(e),
+            },
+            AdminRequest::DeleteNow { asset_id } => match self.delete_now(asset_id, actor) {
+                Ok(n) => ok(json!({ "tombstones": n })),
+                Err(e) => err(e),
+            },
+            AdminRequest::Privacy { asset_id, privacy } => match Privacy::parse(privacy) {
+                Some(p) => match self.set_privacy(asset_id, p, actor) {
+                    Ok(()) => ok(Value::Null),
+                    Err(e) => err(e),
+                },
+                None => err("privacy must be Normal, Hidden or Vault"),
+            },
+            AdminRequest::OfflinePeriod { class, days } => {
+                if let Some(d) = days
+                    && let Err(e) = self.set_offline_period(class, d * 86_400, actor)
+                {
+                    return err(e);
+                }
+                match self.offline_period(class) {
+                    Ok(s) => ok(json!({ "class": class, "days": s / 86_400 })),
                     Err(e) => err(e),
                 }
             }

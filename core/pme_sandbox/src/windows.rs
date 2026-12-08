@@ -224,6 +224,13 @@ impl Container {
     }
 }
 
+// SAFETY: the SID is a heap allocation owned by this value alone, read only through `&self` and
+// freed once in `drop`. Windows ties no thread affinity to a SID, so moving the value to another
+// thread, or reading it from several threads, is sound. The Hub holds the importer, and with it
+// this value, behind a mutex shared by its request threads (increment 02.2).
+unsafe impl Send for Container {}
+unsafe impl Sync for Container {}
+
 impl Drop for Container {
     fn drop(&mut self) {
         unsafe {

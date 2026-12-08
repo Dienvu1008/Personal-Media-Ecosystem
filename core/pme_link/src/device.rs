@@ -54,6 +54,15 @@ pub enum PairProgress {
     Rejected,
 }
 
+/// The Device class sent at pairing (selects the Maximum_Offline_Period at the Hub).
+pub fn device_class() -> &'static str {
+    if cfg!(any(target_os = "android", target_os = "ios")) {
+        "phone"
+    } else {
+        "desktop"
+    }
+}
+
 pub struct DeviceDir {
     dir: PathBuf,
 }
@@ -161,6 +170,7 @@ impl DeviceDir {
             secret: code.secret_hex(),
             name: name.to_string(),
             key_protection: protection.as_str().to_string(),
+            device_class: device_class().to_string(),
         })?;
         if answer.state != PairState::Enrolling {
             return Err(LinkError::Protocol("pairing did not start".into()));
@@ -280,18 +290,26 @@ impl Session<'_> {
         &self.grant
     }
 
-    pub fn manifest(&mut self) -> Result<NotYet, LinkError> {
-        let r = self.client.manifest(&self.grant.access_token);
-        self.dir.revoked_check(r)
-    }
-
     pub fn object(&mut self, hash: &str) -> Result<NotYet, LinkError> {
         let r = self.client.object(&self.grant.access_token, hash);
         self.dir.revoked_check(r)
     }
 
-    pub fn ingest(&mut self) -> Result<NotYet, LinkError> {
-        let r = self.client.ingest(&self.grant.access_token);
+    /// Runs `f` with the client and the access token; a `revoked` answer removes the local
+    /// credentials as for every other call.
+    pub fn call<T>(
+        &mut self,
+        f: impl FnOnce(&mut HubClient, &str) -> Result<T, LinkError>,
+    ) -> Result<T, LinkError> {
+        let token = self.grant.access_token.clone();
+        let r = f(&mut self.client, &token);
         self.dir.revoked_check(r)
+    }
+
+    /// Starts a new session on the same connection, for example after the token expired.
+    pub fn renew(&mut self) -> Result<(), LinkError> {
+        let r = self.client.start_session();
+        self.grant = self.dir.revoked_check(r)?;
+        Ok(())
     }
 }

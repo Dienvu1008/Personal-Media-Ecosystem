@@ -15,6 +15,7 @@ mod error;
 mod import;
 mod model;
 mod registry;
+mod sync;
 
 pub use audit::{AuditProblem, AuditRecord, AuditSummary, json_string};
 pub use browse::{
@@ -30,6 +31,11 @@ pub use registry::{
     ConfirmResult, DeviceRecord, DeviceState, MAX_FAILED_ATTEMPTS, NewPairingToken, PairingRefusal,
     PresentResult, Presentation, RevocationReason,
 };
+pub use sync::{
+    AUTHORITY_EPOCH, AssetSummary, AssetSyncState, ChangeRecord, ConflictChoice, IngestCommit,
+    IngestRecord, IngestState, MAX_CHUNKS, NewIngestOffer, OfferOutcome, OfferState, PendingOffer,
+    SyncConflict, TombstoneRecord, chunk_count,
+};
 
 use rusqlite::{Connection, OpenFlags, OptionalExtension, TransactionBehavior, params};
 use std::fs::{File, OpenOptions, TryLockError};
@@ -38,7 +44,7 @@ use std::time::Duration;
 
 /// The one place the schema version this software writes is defined. The same value is stored in
 /// the database (`meta.schema_version`).
-pub const SCHEMA_VERSION: SchemaVersion = SchemaVersion { major: 1, minor: 3 };
+pub const SCHEMA_VERSION: SchemaVersion = SchemaVersion { major: 1, minor: 4 };
 
 /// Every schema version in order. A fresh catalog applies all of them; an older catalog applies the
 /// ones it lacks. A MINOR step may only add; it never changes or removes anything that exists.
@@ -61,6 +67,10 @@ const MIGRATIONS: &[(SchemaVersion, &str)] = &[
     (
         SchemaVersion { major: 1, minor: 3 },
         include_str!("../migrations/0004_schema_1_3.sql"),
+    ),
+    (
+        SchemaVersion { major: 1, minor: 4 },
+        include_str!("../migrations/0005_schema_1_4.sql"),
     ),
 ];
 
@@ -326,6 +336,44 @@ macro_rules! read_api {
         /// Pairing tokens that can still be presented at `now` (Unix seconds).
         pub fn open_pairing_tokens(&self, now: i64) -> Result<u64> {
             registry::open_pairing_tokens(&self.conn, now)
+        }
+        pub fn ingest_operation(&self, op_id: &str) -> Result<Option<IngestRecord>> {
+            sync::ingest_operation(&self.conn, op_id)
+        }
+        pub fn is_tombstoned(&self, asset_id: &str) -> Result<bool> {
+            sync::is_tombstoned(&self.conn, asset_id)
+        }
+        pub fn tombstones(&self) -> Result<Vec<TombstoneRecord>> {
+            sync::tombstones(&self.conn)
+        }
+        /// Manifest changes after `after` for Normal assets only (Hidden and Vault never appear).
+        pub fn changes_after(&self, after: u64, limit: u32) -> Result<Vec<ChangeRecord>> {
+            sync::changes_after(&self.conn, after, limit)
+        }
+        /// Highest change sequence, including changes of Hidden assets.
+        pub fn head_change(&self) -> Result<u64> {
+            sync::head_change(&self.conn)
+        }
+        /// Normal assets, and how many Hidden or Vault assets were left out.
+        pub fn list_assets(&self) -> Result<(Vec<AssetSummary>, u64)> {
+            sync::list_assets(&self.conn)
+        }
+        pub fn asset_summary(&self, asset_id: &str) -> Result<Option<AssetSummary>> {
+            sync::asset_summary(&self.conn, asset_id)
+        }
+        /// Maximum_Offline_Period of a Device class, in seconds.
+        pub fn offline_period(&self, class: &str) -> Result<i64> {
+            sync::offline_period(&self.conn, class)
+        }
+        /// Device role: revisions waiting to be sent, Originals before later revisions.
+        pub fn pending_sync_offers(&self) -> Result<Vec<PendingOffer>> {
+            sync::pending_offers(&self.conn)
+        }
+        pub fn asset_sync_state(&self, asset_id: &str) -> Result<AssetSyncState> {
+            sync::asset_sync_state(&self.conn, asset_id)
+        }
+        pub fn sync_conflicts(&self) -> Result<Vec<SyncConflict>> {
+            sync::sync_conflicts(&self.conn)
         }
         /// A recorded source with the same path, size and modified time (re-import shortcut).
         pub fn find_unchanged_source(
