@@ -173,8 +173,8 @@ fn a_repeated_operation_returns_its_outcome_and_creates_nothing() {
         other => panic!("{other:?}"),
     }
     assert!(w.mark_chunk_received(&op, 0).is_err());
-    assert!(
-        w.commit_ingest(&IngestCommit {
+    let second = w
+        .commit_ingest(&IngestCommit {
             op_id: &op,
             component: NewComponent {
                 content_hash: ContentHash::parse(&hash).unwrap(),
@@ -189,13 +189,16 @@ fn a_repeated_operation_returns_its_outcome_and_creates_nothing() {
                 extractor: "t".into(),
                 duration_ms: None,
                 width: None,
-                height: None
+                height: None,
             },
             tier: Tier::Standard,
             replica_location: "hub-primary",
             now: T0,
         })
-        .is_err()
+        .unwrap_err();
+    assert!(
+        second.to_string().contains("only a Staged operation"),
+        "refused by the commit gate itself: {second}"
     );
     // Another Device, or other bytes, under the same identifier: a conflict, nothing applied.
     let other = device(&mut w, 2);
@@ -264,9 +267,10 @@ fn offers_are_validated() {
     assert!(w.record_ingest_offer(&o).is_err(), "4 chunks for 31 bytes");
     o.size = 27;
     o.privacy = Privacy::Vault;
+    let e = w.record_ingest_offer(&o).unwrap_err();
     assert!(
-        w.record_ingest_offer(&o).is_err(),
-        "Vault refused before K1"
+        e.to_string().contains("before K1"),
+        "Vault refused before K1: {e}"
     );
 }
 
