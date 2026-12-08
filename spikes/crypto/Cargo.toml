@@ -1,0 +1,61 @@
+[package]
+name = "crypto_spike"
+version = "0.0.0"
+edition = "2024"
+publish = false
+description = "ADR-026 step 2 spike (phase-02-3-adr026-criteria.md): the same test set for K-A RustCrypto, K-B libsodium and K-C aws-lc-rs. Never used for user data."
+
+# Its own workspace: the spike does not build with the product.
+[workspace]
+members = ["."]
+
+[features]
+default = ["rustcrypto", "sodium", "awslc"]
+# K-A
+rustcrypto = ["dep:aes-gcm", "dep:chacha20poly1305", "dep:hkdf", "dep:sha2", "dep:ed25519-dalek", "dep:x25519-dalek", "argon2-rc"]
+# K-B
+sodium = ["dep:libsodium-sys-stable"]
+# K-C (Argon2id from RustCrypto, the named companion of gate G-3)
+awslc = ["dep:aws-lc-rs", "argon2-rc"]
+argon2-rc = ["dep:argon2"]
+
+[dependencies]
+getrandom = "0.4"
+aes-gcm = { version = "=0.11.1", optional = true }
+chacha20poly1305 = { version = "=0.11.0", optional = true }
+argon2 = { version = "=0.6.0", optional = true }
+hkdf = { version = "=0.13.0", optional = true }
+sha2 = { version = "0.11.3", optional = true }
+ed25519-dalek = { version = "=3.0.0", optional = true }
+x25519-dalek = { version = "=3.0.0", optional = true, features = ["static_secrets"] }
+libsodium-sys-stable = { version = "=1.24.6", optional = true }
+aws-lc-rs = { version = "=1.19.0", optional = true, default-features = false, features = ["aws-lc-sys", "prebuilt-nasm"] }
+
+[[bin]]
+name = "spike"
+path = "src/bin/spike.rs"
+
+# Size probes (S6): each links one suite only; the baseline links none.
+[[bin]]
+name = "size_baseline"
+path = "src/bin/size_baseline.rs"
+
+[[bin]]
+name = "size_rustcrypto"
+path = "src/bin/size_rustcrypto.rs"
+required-features = ["rustcrypto"]
+
+[[bin]]
+name = "size_sodium"
+path = "src/bin/size_sodium.rs"
+required-features = ["sodium"]
+
+[[bin]]
+name = "size_awslc"
+path = "src/bin/size_awslc.rs"
+required-features = ["awslc"]
+
+[profile.release]
+strip = true
+codegen-units = 1
+lto = true
