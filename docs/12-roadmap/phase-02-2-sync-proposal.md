@@ -3,8 +3,8 @@
 | Field | Value |
 |---|---|
 | Title | Increment 02.2: Sync and Ingest_Receipt, design proposal |
-| Status | Draft. Proposal for the Reviewer; nothing in it is approved and no 02.2 code exists |
-| Version | 0.1.0 |
+| Status | Approved. The Reviewer accepted Q1 to Q7 on 2026-12-08 (section 7); 02.2 implementation started |
+| Version | 0.2.0 |
 | Last updated | 2026-12-08 |
 | Linked requirements | [R26](../../.kiro/specs/personal-media-ecosystem/requirements.md) (26.1 to 26.8, 26.14), [R27](../../.kiro/specs/personal-media-ecosystem/requirements.md) (27.2 to 27.5), [R16](../../.kiro/specs/personal-media-ecosystem/requirements.md) |
 | Basis | [phase-02-entry-plan.md](./phase-02-entry-plan.md) increment 02.2; [roadmap.md](./roadmap.md) criteria 02-A2, 02-A3, 02-A5, 02-A8; [device-sync-and-ingestion.md](../05-synchronization/device-sync-and-ingestion.md); [deletion-lifecycle-and-purge.md](../05-synchronization/deletion-lifecycle-and-purge.md) sections 2 to 5; [ADR-012](../11-decisions/ADR-012.md) with its provisional transport note; [hub-pairing-v1.md](./hub-pairing-v1.md) |
@@ -88,3 +88,7 @@ ADR-012 is confirmed or revised at the end of 02.2, as decided under Q4 of 02.1.
 5. 02-A2, 02-A3, 02-A5 and 02-A8 as automated tests over real TLS, with weakening checks; a run with the Hub on Linux and the Device on Windows.
 6. App: Send to Hub, per-asset state, Hide and Move to Vault, conflict choices.
 7. Report, ADR-012 confirmation proposal, gate.
+
+## 7. Reviewer decisions (2026-12-08)
+
+The Reviewer accepted every recommendation of section 5: Q1 (Vault stays on the Device until K1, Hidden is sent and stays Hidden), Q2 (deletion only at the Hub by command in 02.2), Q3 (offline periods 90 and 30 days, from pairing when no sync completed), Q4 (the Hub keeps a full library and reads metadata in the sandboxed worker), Q5 (chunk size 4 MiB), Q6 (object download stays a stub) and Q7 (conflict choices, no deletion on the Device). The values of Q3 and Q5 and the offer size limit are recorded as Assumptions A-SY01 to A-SY04 in the [assumptions log](../10-validation/assumptions-log.md), confidence Low.

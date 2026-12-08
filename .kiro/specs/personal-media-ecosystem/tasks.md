@@ -503,7 +503,13 @@ Task order follows the design's Phase 00 document production order and the appro
     - [x] 27.1.4 02-A1 and 02-A6 automated, with weakening checks; Hub on Linux and Device on Windows over the network
     - [x] 27.1.5 App: Pair with a Hub screen
     - [x] 27.1.6 cargo-deny in CI (N-CI)
-  - [ ] 27.2 Sync and Ingest_Receipt (02-A2, 02-A3, 02-A5, 02-A8)
+  - [ ] 27.2 Sync and Ingest_Receipt (02-A2, 02-A3, 02-A5, 02-A8). Design approved 2026-12-08 (docs/12-roadmap/phase-02-2-sync-proposal.md, Q1 to Q7)
+    - [ ] 27.2.1 Catalog schema 1.4: ingest operations, Tombstones, change log, offline periods, Device sync offers
+    - [ ] 27.2.2 Hub: offers, chunks, staging, Ingest_Receipt, commit gate into the Hub library; trash, restore, delete now, privacy; manifest, checkpoint, offline-period gate
+    - [ ] 27.2.3 Device sync engine in pme_link; privacy command on the local library
+    - [ ] 27.2.4 02-A2, 02-A3, 02-A5, 02-A8 automated with weakening checks; Hub on Linux, Device on Windows
+    - [ ] 27.2.5 App: send to Hub, per-asset state, Hide and Vault, conflict choices
+    - [ ] 27.2.6 Report, ADR-012 confirmation proposal, gate
   - [ ] 27.3 K1, Interim_Backup and Protection_Receipt (02-A9 to 02-A12)
   - [ ] 27.4 Cleanup gate and Android Device (02-A4, 02-A7, RK-T01)## Notes
 
