@@ -3,8 +3,8 @@
 | Field | Value |
 |---|---|
 | Title | Sync and Ingest_Receipt (Phase 02, increment 02.2) |
-| Status | Draft. Implemented; gate decision by the Reviewer pending |
-| Version | 0.1.0 |
+| Status | Approved. Gate 02.2 passed (Reviewer, 2026-12-08, section 12) |
+| Version | 0.2.0 |
 | Last updated | 2026-12-08 |
 | Linked requirements | [R26](../../.kiro/specs/personal-media-ecosystem/requirements.md) (26.1 to 26.8, 26.14), [R27](../../.kiro/specs/personal-media-ecosystem/requirements.md) (27.2 to 27.5), [R16](../../.kiro/specs/personal-media-ecosystem/requirements.md) |
 | Basis | [phase-02-2-sync-proposal.md](./phase-02-2-sync-proposal.md) (design S1 to S17, Reviewer decisions Q1 to Q7 of 2026-12-08); [device-sync-and-ingestion.md](../05-synchronization/device-sync-and-ingestion.md); [deletion-lifecycle-and-purge.md](../05-synchronization/deletion-lifecycle-and-purge.md) sections 2 to 5; [hub-pairing-v1.md](./hub-pairing-v1.md) |
@@ -139,3 +139,11 @@ Agent recommendation: (a).
 2. ADR-012: option (a) or (b) of section 10.
 3. The limitations SL-01 to SL-14 are accepted or turned into work.
 4. Next: 02.3 starts with the ADR-026 criteria and weights and the spike (G3 of 02.1).
+
+## 12. Reviewer decisions (2026-12-08)
+
+| # | Decision |
+|---|---|
+| G1 | Gate 02.2 passed: 02-A2, 02-A3, 02-A5 and 02-A8 accepted |
+| G2 | ADR-012 option (a): the transport is confirmed now; ADR-012 stays `Proposed` and is set `Accepted` when 02.3 adds the Protection_Receipt |
+| G3 | Limitations SL-01 to SL-14 accepted as stated |
