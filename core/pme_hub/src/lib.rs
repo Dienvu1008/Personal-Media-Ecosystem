@@ -11,6 +11,7 @@
 pub mod admin;
 pub mod clock;
 pub mod hub;
+mod ingest;
 pub mod server;
 
 pub use admin::{AdminRequest, AdminResponse};

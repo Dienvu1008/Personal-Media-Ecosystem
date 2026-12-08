@@ -8,6 +8,7 @@ use pme_catalog::{
     Presentation, RevocationReason,
 };
 use pme_identity::{Fingerprint, Identity};
+use pme_import::{ImportOptions, Importer};
 use pme_link::PairingCode;
 use pme_link::protocol::{
     NotYet, PROTOCOL_VERSION, PairRequest, PairResponse, PairState, PairStatus, Refusal,
@@ -16,9 +17,25 @@ use pme_link::protocol::{
 use serde::de::DeserializeOwned;
 use std::collections::{HashMap, VecDeque};
 use std::net::{IpAddr, SocketAddr};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
+
+pub(crate) use crate::ingest::parse_chunk_path;
+
+/// Staging folder for ingest operations, inside the Hub folder.
+pub const STAGING: &str = "ingest-staging";
+
+/// `pme_worker` next to the running program, where the Hub's install puts it.
+pub fn default_worker() -> PathBuf {
+    std::env::current_exe()
+        .ok()
+        .and_then(|p| {
+            p.parent()
+                .map(|d| d.join(pme_import::uninstall::WORKER_FILE))
+        })
+        .unwrap_or_else(|| PathBuf::from(pme_import::uninstall::WORKER_FILE))
+}
 
 pub const DEFAULT_TOKEN_TTL: i64 = 15 * 60;
 pub const DEFAULT_SESSION_TTL: i64 = 15 * 60;
@@ -34,6 +51,9 @@ pub struct HubOptions {
     pub credential_validity: i64,
     /// Pairing presentations accepted per source address per minute (A-I02 rate limit).
     pub pair_attempts_per_minute: usize,
+    /// The `pme_worker` executable for metadata reading. `None`: next to the running program.
+    pub worker: Option<PathBuf>,
+    pub import: ImportOptions,
 }
 
 impl Default for HubOptions {
@@ -43,6 +63,8 @@ impl Default for HubOptions {
             session_ttl: DEFAULT_SESSION_TTL,
             credential_validity: DEFAULT_CREDENTIAL_VALIDITY,
             pair_attempts_per_minute: 10,
+            worker: None,
+            import: ImportOptions::default(),
         }
     }
 }
@@ -52,6 +74,7 @@ pub enum HubError {
     Catalog(pme_catalog::Error),
     Identity(pme_identity::Error),
     Io(std::io::Error),
+    Import(pme_import::Error),
     /// The Hub data folder can be read by other users (Unix). The Hub does not start.
     FolderTooOpen {
         mode: u32,
@@ -64,6 +87,7 @@ impl std::fmt::Display for HubError {
             HubError::Catalog(e) => write!(f, "{e}"),
             HubError::Identity(e) => write!(f, "{e}"),
             HubError::Io(e) => write!(f, "{e}"),
+            HubError::Import(e) => write!(f, "{e}"),
             HubError::FolderTooOpen { mode } => write!(
                 f,
                 "the Hub data folder has mode {mode:o}; it must be accessible to its owner only (0700)"
@@ -105,15 +129,18 @@ fn role_allows(roles: &str, scope: Scope) -> bool {
     }
 }
 
-struct SessionEntry {
+pub(crate) struct SessionEntry {
     device_id: String,
     fingerprint: String,
     expires_at: i64,
+    /// The Device fetched the Tombstones in this session (needed to finish reconciliation).
+    pub(crate) tombstones_fetched: bool,
 }
 
 pub(crate) struct State {
-    pub(crate) catalog: CatalogWriter,
-    sessions: HashMap<String, SessionEntry>,
+    /// The Hub's library (S8): its Catalog writer, store and sandboxed metadata reader.
+    pub(crate) library: Importer,
+    pub(crate) sessions: HashMap<String, SessionEntry>,
     pair_attempts: HashMap<IpAddr, VecDeque<i64>>,
     /// Open connections by id: the key fingerprint and a signal that ends the connection.
     conns: HashMap<u64, (String, Arc<tokio::sync::Notify>)>,
@@ -121,6 +148,8 @@ pub(crate) struct State {
 
 pub(crate) struct Inner {
     pub(crate) fingerprint: Fingerprint,
+    /// `ingest-staging/` in the Hub folder: one file per operation until it is committed.
+    pub(crate) staging: PathBuf,
     pub(crate) tls: Arc<rustls::ServerConfig>,
     pub(crate) clock: Arc<dyn Clock>,
     pub(crate) opts: HubOptions,
@@ -151,14 +180,14 @@ pub(crate) struct Reply {
     pub(crate) body: String,
 }
 
-fn json<T: serde::Serialize>(status: u16, v: &T) -> Reply {
+pub(crate) fn json<T: serde::Serialize>(status: u16, v: &T) -> Reply {
     Reply {
         status,
         body: serde_json::to_string(v).unwrap_or_else(|_| "{}".into()),
     }
 }
 
-fn refusal(status: u16, why: &str) -> Reply {
+pub(crate) fn refusal(status: u16, why: &str) -> Reply {
     json(
         status,
         &Refusal {
@@ -168,7 +197,7 @@ fn refusal(status: u16, why: &str) -> Reply {
     )
 }
 
-fn random_hex(n: usize) -> String {
+pub(crate) fn random_hex(n: usize) -> String {
     let mut b = vec![0u8; n];
     // The operating system random source (D7). A failure here means no secure randomness: the
     // Hub must not continue with a predictable token.
@@ -213,18 +242,22 @@ fn prepare_folder(dir: &Path) -> Result<(), HubError> {
 }
 
 impl Hub {
-    /// Opens the Hub at `dir` (created when new): `identity.key`, `catalog.db`. Holds the single
-    /// Catalog writer until dropped.
+    /// Opens the Hub at `dir` (created when new): `identity.key` and the library (`catalog.db`,
+    /// `originals/`, the sandboxed worker). Holds the single Catalog writer until dropped.
     pub fn open(dir: &Path, clock: Arc<dyn Clock>, opts: HubOptions) -> Result<Hub, HubError> {
         prepare_folder(dir)?;
         let (identity, _, _) = pme_identity::load_or_create(&dir.join("identity.key"))?;
-        let catalog = CatalogWriter::open(&dir.join("catalog.db"))?;
-        Hub::from_parts(&identity, catalog, clock, opts)
+        let worker = opts.worker.clone().unwrap_or_else(default_worker);
+        let library =
+            Importer::open(dir, &worker, opts.import.clone()).map_err(HubError::Import)?;
+        std::fs::create_dir_all(dir.join(STAGING))?;
+        Hub::from_parts(&identity, library, dir.join(STAGING), clock, opts)
     }
 
     fn from_parts(
         identity: &Identity,
-        catalog: CatalogWriter,
+        library: Importer,
+        staging: PathBuf,
         clock: Arc<dyn Clock>,
         opts: HubOptions,
     ) -> Result<Hub, HubError> {
@@ -235,8 +268,9 @@ impl Hub {
                 tls,
                 clock,
                 opts,
+                staging,
                 state: Mutex::new(State {
-                    catalog,
+                    library,
                     sessions: HashMap::new(),
                     pair_attempts: HashMap::new(),
                     conns: HashMap::new(),
@@ -253,7 +287,7 @@ impl Hub {
 
     /// Runs `f` with read access to the Catalog (the writer type carries the read methods).
     pub fn read<T>(&self, f: impl FnOnce(&CatalogWriter) -> T) -> T {
-        f(&self.inner.lock().catalog)
+        f(self.inner.lock().library.catalog())
     }
 
     /// Number of access tokens currently held in memory.
@@ -283,7 +317,8 @@ impl Hub {
         let expires_at = now + self.inner.opts.token_ttl;
         self.inner
             .lock()
-            .catalog
+            .library
+            .catalog_mut()
             .issue_pairing_token(&NewPairingToken {
                 token_id: &code.token_id_hex(),
                 secret_hash: &PairingCode::secret_digest_hex(&secret),
@@ -304,9 +339,10 @@ impl Hub {
     pub fn pending(&self) -> Result<Vec<DeviceRecord>, HubError> {
         let now = self.inner.clock.now();
         let mut st = self.inner.lock();
-        st.catalog.expire_enrollments("hub", now)?;
+        st.library.catalog_mut().expire_enrollments("hub", now)?;
         Ok(st
-            .catalog
+            .library
+            .catalog_mut()
             .list_devices()?
             .into_iter()
             .filter(|d| d.state == DeviceState::Enrolling)
@@ -314,7 +350,7 @@ impl Hub {
     }
 
     pub fn devices(&self) -> Result<Vec<DeviceRecord>, HubError> {
-        Ok(self.inner.lock().catalog.list_devices()?)
+        Ok(self.inner.lock().library.catalog_mut().list_devices()?)
     }
 
     /// Steps 8 and 9: the user confirmed that the fingerprints match.
@@ -324,17 +360,19 @@ impl Hub {
         Ok(self
             .inner
             .lock()
-            .catalog
+            .library
+            .catalog_mut()
             .confirm_device(device_id, actor, now, validity)?)
     }
 
     pub fn reject(&self, device_id: &str, actor: &str) -> Result<(), HubError> {
         let now = self.inner.clock.now();
-        Ok(self
-            .inner
-            .lock()
-            .catalog
-            .reject_device(device_id, actor, "declined-at-hub", now)?)
+        Ok(self.inner.lock().library.catalog_mut().reject_device(
+            device_id,
+            actor,
+            "declined-at-hub",
+            now,
+        )?)
     }
 
     /// `RevokeDeviceCommand`. Commits the registry change, then voids every access token of the
@@ -347,8 +385,11 @@ impl Hub {
     ) -> Result<u64, HubError> {
         let now = self.inner.clock.now();
         let mut st = self.inner.lock();
-        let rec = st.catalog.device(device_id)?;
-        let version = st.catalog.revoke_device(device_id, actor, why, now)?;
+        let rec = st.library.catalog_mut().device(device_id)?;
+        let version = st
+            .library
+            .catalog_mut()
+            .revoke_device(device_id, actor, why, now)?;
         st.sessions.retain(|_, s| s.device_id != device_id);
         if let Some(rec) = rec {
             for (fp, signal) in st.conns.values() {
@@ -368,7 +409,7 @@ impl Inner {
         self.state.lock().unwrap_or_else(|p| p.into_inner())
     }
 
-    fn audit_refusal(
+    pub(crate) fn audit_refusal(
         &self,
         st: &mut State,
         subject: &str,
@@ -377,9 +418,10 @@ impl Inner {
         why: &str,
     ) {
         // If even the audit write fails the request is still refused.
-        let _ = st
-            .catalog
-            .record_access_refusal(subject, &peer.to_string(), what, why);
+        let _ =
+            st.library
+                .catalog_mut()
+                .record_access_refusal(subject, &peer.to_string(), what, why);
     }
 
     /// Audits a connection that failed before a key was known.
@@ -401,12 +443,18 @@ impl Inner {
         let fp = fingerprint.to_hex();
         let mut st = self.lock();
         let known = st
-            .catalog
+            .library
+            .catalog_mut()
             .device_by_fingerprint(&fp)
             .ok()
             .flatten()
             .is_some();
-        let pairing_open = st.catalog.open_pairing_tokens(now).unwrap_or(0) > 0;
+        let pairing_open = st
+            .library
+            .catalog_mut()
+            .open_pairing_tokens(now)
+            .unwrap_or(0)
+            > 0;
         if !known && !pairing_open {
             self.audit_refusal(&mut st, &fp, peer, "connect", "unknown-device");
             return None;
@@ -430,7 +478,7 @@ impl Inner {
     }
 
     /// Parses a JSON body that must carry this protocol version.
-    fn parse<T: DeserializeOwned>(
+    pub(crate) fn parse<T: DeserializeOwned>(
         &self,
         st: &mut State,
         conn: &Conn,
@@ -454,8 +502,9 @@ impl Inner {
         })
     }
 
-    fn device_of(&self, st: &State, conn: &Conn) -> Option<DeviceRecord> {
-        st.catalog
+    pub(crate) fn device_of(&self, st: &State, conn: &Conn) -> Option<DeviceRecord> {
+        st.library
+            .catalog()
             .device_by_fingerprint(&conn.fingerprint)
             .ok()
             .flatten()
@@ -467,6 +516,7 @@ impl Inner {
         conn: &Conn,
         method: &str,
         path: &str,
+        query: Option<&str>,
         bearer: Option<&str>,
         body: &[u8],
     ) -> Reply {
@@ -477,11 +527,24 @@ impl Inner {
             ("POST", p::PAIR) => self.pair(conn, &what, body),
             ("POST", p::PAIR_STATUS) => self.pair_status(conn, &what, body),
             ("POST", p::SESSION) => self.session(conn, &what, body),
-            ("GET", p::MANIFEST) => self.stub(conn, &what, bearer, Scope::Sync),
+            ("GET", p::MANIFEST) => self.manifest(conn, &what, bearer, query),
+            ("GET", p::TOMBSTONES) => self.tombstones(conn, &what, bearer),
+            ("POST", p::CHECKPOINT) => self.checkpoint(conn, &what, bearer, body),
+            ("POST", p::INGEST) => self.offer(conn, &what, bearer, body),
+            ("GET", x) if x.starts_with("/v1/ingest/") => {
+                self.ingest_status(conn, &what, bearer, &x["/v1/ingest/".len()..])
+            }
+            ("PUT", x) if x.starts_with("/v1/ingest/") => match parse_chunk_path(x) {
+                Some((op, n)) => self.chunk(conn, &what, bearer, op, n, body),
+                None => {
+                    let mut st = self.lock();
+                    self.audit_refusal(&mut st, &conn.fingerprint, conn.peer, &what, "bad-request");
+                    refusal(400, reason::BAD_REQUEST)
+                }
+            },
             ("GET", x) if x.starts_with("/v1/objects/") && x.len() > "/v1/objects/".len() => {
                 self.stub(conn, &what, bearer, Scope::Read)
             }
-            ("POST", p::INGEST) => self.stub(conn, &what, bearer, Scope::Ingest),
             _ => {
                 let mut st = self.lock();
                 self.audit_refusal(
@@ -525,20 +588,25 @@ impl Inner {
             self.audit_refusal(&mut st, &conn.fingerprint, conn.peer, what, "bad-request");
             return refusal(400, reason::BAD_REQUEST);
         };
-        let result = st.catalog.present_pairing_token(&Presentation {
-            token_id: &req.token_id.to_ascii_lowercase(),
-            secret_hash: &PairingCode::secret_digest_hex(&secret),
-            fingerprint: &conn.fingerprint,
-            public_key: &conn.spki,
-            display_name: &req.name,
-            key_protection: &req.key_protection,
-            peer: &conn.peer.to_string(),
-            now,
-        });
+        let result = st
+            .library
+            .catalog_mut()
+            .present_pairing_token(&Presentation {
+                token_id: &req.token_id.to_ascii_lowercase(),
+                secret_hash: &PairingCode::secret_digest_hex(&secret),
+                fingerprint: &conn.fingerprint,
+                public_key: &conn.spki,
+                display_name: &req.name,
+                key_protection: &req.key_protection,
+                device_class: &req.device_class,
+                peer: &conn.peer.to_string(),
+                now,
+            });
         match result {
             Ok(PresentResult::Enrolling { device_id }) => {
                 let confirm_by = st
-                    .catalog
+                    .library
+                    .catalog_mut()
                     .device(&device_id)
                     .ok()
                     .flatten()
@@ -562,7 +630,8 @@ impl Inner {
 
     fn issue_session(&self, st: &mut State, rec: &DeviceRecord, now: i64) -> Option<SessionGrant> {
         let credential_expires_at = st
-            .catalog
+            .library
+            .catalog_mut()
             .renew_credential(&rec.device_id, now, self.opts.credential_validity)
             .ok()?;
         st.sessions.retain(|_, s| s.expires_at > now);
@@ -575,8 +644,11 @@ impl Inner {
                 device_id: rec.device_id.clone(),
                 fingerprint: rec.fingerprint.clone(),
                 expires_at,
+                tombstones_fetched: false,
             },
         );
+        // Offline time is measured at every session start (deletion-lifecycle 3.3).
+        let reconcile_required = self.offline_check(st, rec, now);
         Some(SessionGrant {
             protocol: PROTOCOL_VERSION,
             device_id: rec.device_id.clone(),
@@ -584,7 +656,13 @@ impl Inner {
             access_token: token,
             expires_at,
             credential_expires_at,
-            revocation_list_version: st.catalog.revocation_list_version().unwrap_or(0),
+            revocation_list_version: st
+                .library
+                .catalog_mut()
+                .revocation_list_version()
+                .unwrap_or(0),
+            checkpoint: rec.checkpoint_seq,
+            reconcile_required,
         })
     }
 
@@ -607,7 +685,7 @@ impl Inner {
             return refusal(403, reason::REFUSED);
         };
         if rec.state == DeviceState::Enrolling && now >= rec.confirm_by {
-            let _ = st.catalog.expire_enrollments("hub", now);
+            let _ = st.library.catalog_mut().expire_enrollments("hub", now);
             rec.state = DeviceState::Rejected;
         }
         let (state, session) = match rec.state {
@@ -674,14 +752,14 @@ impl Inner {
 
     /// The checks of device-identity section 5 for a request, in order: registry entry, state
     /// Active, access token present, known, unexpired and bound to this key and Device, scope.
-    fn authorize(
+    pub(crate) fn authorize(
         &self,
         st: &mut State,
         conn: &Conn,
         what: &str,
         bearer: Option<&str>,
         scope: Scope,
-    ) -> Result<(), Reply> {
+    ) -> Result<(DeviceRecord, String), Reply> {
         let now = self.clock.now();
         let deny = |st: &mut State, status: u16, code: &str, why: &str| {
             self.audit_refusal(st, &conn.fingerprint, conn.peer, what, why);
@@ -723,7 +801,7 @@ impl Inner {
         if !role_allows(&rec.roles, scope) {
             return deny(st, 403, reason::SCOPE, "out-of-scope");
         }
-        Ok(())
+        Ok((rec, token.to_string()))
     }
 
     /// The 02.1 manifest, object and ingest endpoints: every check, then "not yet".
@@ -732,6 +810,7 @@ impl Inner {
         if let Err(reply) = self.authorize(&mut st, conn, what, bearer, scope) {
             return reply;
         }
+        // Object download stays a stub in 02.2 (S17).
         json(
             501,
             &NotYet {
@@ -755,4 +834,9 @@ pub(crate) fn too_large(inner: &Inner, conn: &Conn, method: &str, path: &str) ->
         "body-too-large",
     );
     refusal(413, reason::BAD_REQUEST)
+}
+
+/// A handler that panicked: the request fails, the Hub keeps running.
+pub(crate) fn internal_error() -> Reply {
+    refusal(500, reason::REFUSED)
 }

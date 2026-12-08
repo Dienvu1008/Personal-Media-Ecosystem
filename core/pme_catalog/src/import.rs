@@ -295,7 +295,7 @@ impl CatalogWriter {
             &tx,
             &committed.revision_id,
             comp,
-            &c.source,
+            Some(&c.source),
             &c.metadata,
             &c.replica_location,
         )?;
@@ -326,64 +326,12 @@ impl CatalogWriter {
         let tx = self
             .conn
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let state: Option<String> = tx
-            .query_row(
-                "SELECT lifecycle_state FROM media_asset WHERE asset_id = ?1",
-                [&r.asset_id],
-                |x| x.get(0),
-            )
-            .optional()?;
-        match state.as_deref() {
-            None => return Err(Error::NotFound),
-            Some("Active") => {}
-            Some(_) => {
-                return Err(Error::Invalid(
-                    "revisions can only be added to an Active asset",
-                ));
-            }
-        }
-        let (head, head_hash): (i64, String) = tx.query_row(
-            "SELECT r.revision_number, c.content_hash
-             FROM media_revision r
-             JOIN media_component c ON c.revision_id = r.revision_id AND c.component_id = 1
-             WHERE r.asset_id = ?1
-             ORDER BY r.revision_number DESC LIMIT 1",
-            [&r.asset_id],
-            |x| Ok((x.get(0)?, x.get(1)?)),
-        )?;
-        if head_hash == comp.content_hash.as_str() {
-            return Err(Error::Invalid(
-                "the file has the same bytes as the current revision",
-            ));
-        }
-        crate::ensure_stored_object(&tx, comp)?;
-        let (at, src) = match &r.captured {
-            Some((t, s)) => (Some(t.as_str()), Some(s.as_str())),
-            None => (None, None),
-        };
-        let number = head + 1;
-        let revision_id: String = tx.query_row(
-            "INSERT INTO media_revision(asset_id, revision_number, is_original,
-                                        provenance_status, captured_at, captured_at_source)
-             VALUES (?1, ?2, 0, 'edited-or-exported-source', ?3, ?4) RETURNING revision_id",
-            params![r.asset_id, number, at, src],
-            |x| x.get(0),
-        )?;
-        tx.execute(
-            "INSERT INTO media_component(revision_id, component_id, role, content_hash, original_name)
-             VALUES (?1, 1, ?2, ?3, ?4)",
-            params![
-                revision_id,
-                comp.role.as_str(),
-                comp.content_hash.as_str(),
-                comp.original_name
-            ],
-        )?;
+        let (revision_id, number) = insert_revision(&tx, &r.asset_id, comp, r.captured.as_ref())?;
         record_parts(
             &tx,
             &revision_id,
             comp,
-            &r.source,
+            Some(&r.source),
             &r.metadata,
             &r.replica_location,
         )?;
@@ -450,30 +398,97 @@ impl CatalogWriter {
     }
 }
 
+/// Checks that the asset is Active and the bytes differ from its current revision, then inserts
+/// revision N+1 with its one component, inside the caller's transaction.
+pub(crate) fn insert_revision(
+    tx: &rusqlite::Transaction,
+    asset_id: &str,
+    comp: &NewComponent,
+    captured: Option<&(String, TimeSource)>,
+) -> Result<(String, i64)> {
+    let state: Option<String> = tx
+        .query_row(
+            "SELECT lifecycle_state FROM media_asset WHERE asset_id = ?1",
+            [asset_id],
+            |x| x.get(0),
+        )
+        .optional()?;
+    match state.as_deref() {
+        None => return Err(Error::NotFound),
+        Some("Active") => {}
+        Some(_) => {
+            return Err(Error::Invalid(
+                "revisions can only be added to an Active asset",
+            ));
+        }
+    }
+    let (head, head_hash): (i64, String) = tx.query_row(
+        "SELECT r.revision_number, c.content_hash
+             FROM media_revision r
+             JOIN media_component c ON c.revision_id = r.revision_id AND c.component_id = 1
+             WHERE r.asset_id = ?1
+             ORDER BY r.revision_number DESC LIMIT 1",
+        [asset_id],
+        |x| Ok((x.get(0)?, x.get(1)?)),
+    )?;
+    if head_hash == comp.content_hash.as_str() {
+        return Err(Error::Invalid(
+            "the file has the same bytes as the current revision",
+        ));
+    }
+    crate::ensure_stored_object(tx, comp)?;
+    let (at, src) = match captured {
+        Some((t, s)) => (Some(t.as_str()), Some(s.as_str())),
+        None => (None, None),
+    };
+    let number = head + 1;
+    let revision_id: String = tx.query_row(
+        "INSERT INTO media_revision(asset_id, revision_number, is_original,
+                                        provenance_status, captured_at, captured_at_source)
+             VALUES (?1, ?2, 0, 'edited-or-exported-source', ?3, ?4) RETURNING revision_id",
+        params![asset_id, number, at, src],
+        |x| x.get(0),
+    )?;
+    tx.execute(
+        "INSERT INTO media_component(revision_id, component_id, role, content_hash, original_name)
+             VALUES (?1, 1, ?2, ?3, ?4)",
+        params![
+            revision_id,
+            comp.role.as_str(),
+            comp.content_hash.as_str(),
+            comp.original_name
+        ],
+    )?;
+    Ok((revision_id, number))
+}
+
 /// Source record, metadata and Replica of one stored revision, inside the caller's transaction.
 /// The bytes were stored and verified before the call, so the Replica goes to HEALTHY (INV-013);
 /// a Replica already in another state (STALE, SUSPECT, CORRUPTED, REPAIRING) is left as it is.
-fn record_parts(
+pub(crate) fn record_parts(
     tx: &rusqlite::Transaction,
     revision_id: &str,
     comp: &NewComponent,
-    source: &NewSource,
+    source: Option<&NewSource>,
     metadata: &NewMetadata,
     replica_location: &str,
 ) -> Result<()> {
-    tx.execute(
-        "INSERT INTO media_source(revision_id, component_id, source_kind, source_path,
+    // An ingest from a Device has no local source file; its origin is the ingest operation.
+    if let Some(source) = source {
+        tx.execute(
+            "INSERT INTO media_source(revision_id, component_id, source_kind, source_path,
                                       source_key, content_hash, source_size, source_mtime_ns)
              VALUES (?1, 1, 'folder-import', ?2, ?3, ?4, ?5, ?6)",
-        params![
-            revision_id,
-            source.path,
-            source_key(&source.path),
-            comp.content_hash.as_str(),
-            source.size as i64,
-            source.mtime_ns
-        ],
-    )?;
+            params![
+                revision_id,
+                source.path,
+                source_key(&source.path),
+                comp.content_hash.as_str(),
+                source.size as i64,
+                source.mtime_ns
+            ],
+        )?;
+    }
 
     let m = metadata;
     tx.execute(

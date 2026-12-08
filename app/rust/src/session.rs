@@ -106,6 +106,42 @@ pub struct PostureInfo {
     pub audit_chain_ok: bool,
 }
 
+/// Progress of a send to the Hub (02.2). `finished` is set on the last event.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct SyncProgressInfo {
+    pub total: i64,
+    pub done: i64,
+    pub committed: i64,
+    pub sent_bytes: i64,
+    pub conflicts: i64,
+    pub failed: i64,
+    pub reconciled: bool,
+    pub finished: bool,
+    /// Only in the last event: (file name, reason) of revisions not sent, at most 100.
+    pub failures: Vec<FailedFile>,
+}
+
+/// Where one asset stands with the Hub, for the asset screen.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AssetHubState {
+    pub privacy: String,
+    pub revisions: u32,
+    pub at_hub: u32,
+    pub pending: u32,
+    pub conflict: u32,
+    pub local_only: u32,
+    /// `active`, `trashed` or `tombstoned` as last seen; `None` before the first send.
+    pub hub_state: Option<String>,
+}
+
+/// An asset deleted at the Hub that still has revisions here: the user decides (S14).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ConflictInfo {
+    pub asset_id: String,
+    pub file_name: String,
+    pub note: String,
+}
+
 // ---- the session --------------------------------------------------------------------------
 
 type Reply<T> = Sender<Result<T, String>>;
@@ -117,6 +153,14 @@ enum Cmd {
         Reply<ImportProgress>,
     ),
     AddRevision(String, PathBuf, Reply<u32>),
+    Sync(
+        Box<dyn FnMut(SyncProgressInfo) + Send>,
+        Reply<SyncProgressInfo>,
+    ),
+    SetPrivacy(String, pme_catalog::Privacy, Reply<()>),
+    AssetState(String, Reply<AssetHubState>),
+    Conflicts(Reply<Vec<ConflictInfo>>),
+    Resolve(String, pme_catalog::ConflictChoice, Reply<u64>),
     Stop,
 }
 
@@ -220,6 +264,64 @@ fn writer_loop(mut imp: Importer, rx: Receiver<Cmd>) {
                 }
                 let _ = reply.send(out);
             }
+            Cmd::Sync(mut sink, reply) => {
+                let dir = crate::hub::dir();
+                let (cat, store) = imp.parts_mut();
+                let r = pme_link::sync::run(&dir, cat, store, &mut |p| sink(progress_info(p, &[])))
+                    .map(|rep| progress_info(&rep.progress, &rep.failures))
+                    .map_err(err);
+                if let Ok(last) = &r {
+                    sink(last.clone());
+                }
+                let _ = reply.send(r);
+            }
+            Cmd::SetPrivacy(asset, privacy, reply) => {
+                let now = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map(|d| d.as_secs() as i64)
+                    .unwrap_or(0);
+                let r = imp
+                    .catalog_mut()
+                    .set_privacy(&asset, privacy, "user", now)
+                    .map_err(err);
+                let _ = reply.send(r);
+            }
+            Cmd::AssetState(asset, reply) => {
+                let c = imp.catalog();
+                let r = c.get_asset(&asset).map_err(err).and_then(|a| {
+                    let a = a.ok_or("no such asset")?;
+                    let s = c.asset_sync_state(&asset).map_err(err)?;
+                    Ok(AssetHubState {
+                        privacy: a.privacy.as_str().to_string(),
+                        revisions: s.revisions,
+                        at_hub: s.committed,
+                        pending: s.pending,
+                        conflict: s.conflict,
+                        local_only: s.local_only,
+                        hub_state: s.hub_state,
+                    })
+                });
+                let _ = reply.send(r);
+            }
+            Cmd::Conflicts(reply) => {
+                let r = imp.catalog().sync_conflicts().map_err(err).map(|v| {
+                    v.into_iter()
+                        .map(|c| ConflictInfo {
+                            asset_id: c.asset_id,
+                            file_name: c.original_name,
+                            note: c.note,
+                        })
+                        .collect()
+                });
+                let _ = reply.send(r);
+            }
+            Cmd::Resolve(asset, choice, reply) => {
+                let r = imp
+                    .catalog_mut()
+                    .resolve_sync_conflict(&asset, choice)
+                    .map_err(err);
+                let _ = reply.send(r);
+            }
             Cmd::AddRevision(asset, path, reply) => {
                 let r = imp
                     .add_revision(&asset, &path)
@@ -299,6 +401,64 @@ pub fn import_folder(
     progress: Box<dyn FnMut(ImportProgress) + Send>,
 ) -> Result<ImportProgress, String> {
     send(|r| Cmd::Import(PathBuf::from(folder), progress, r))
+}
+
+fn progress_info(
+    p: &pme_link::sync::SyncProgress,
+    failures: &[(String, String)],
+) -> SyncProgressInfo {
+    SyncProgressInfo {
+        total: p.total as i64,
+        done: p.done as i64,
+        committed: p.committed as i64,
+        sent_bytes: p.sent_bytes as i64,
+        conflicts: p.conflicts as i64,
+        failed: p.failed as i64,
+        reconciled: p.reconciled,
+        finished: p.finished,
+        failures: failures
+            .iter()
+            .take(100)
+            .map(|(n, r)| FailedFile {
+                file_name: n.clone(),
+                reason: r.clone(),
+            })
+            .collect(),
+    }
+}
+
+/// Sends the open library to the paired Hub (02.2). `progress` gets an event after each
+/// revision and a last one with `finished`.
+pub fn sync_to_hub(
+    progress: Box<dyn FnMut(SyncProgressInfo) + Send>,
+) -> Result<SyncProgressInfo, String> {
+    send(|r| Cmd::Sync(progress, r))
+}
+
+/// Sets an asset Normal, Hidden or Vault in the open library. A Vault asset is not sent to the
+/// Hub before K1; an asset already at the Hub keeps its class there (S9).
+pub fn set_privacy(asset_id: &str, privacy: &str) -> Result<(), String> {
+    let p =
+        pme_catalog::Privacy::parse(privacy).ok_or("privacy must be Normal, Hidden or Vault")?;
+    send(|r| Cmd::SetPrivacy(asset_id.to_string(), p, r))
+}
+
+pub fn asset_hub_state(asset_id: &str) -> Result<AssetHubState, String> {
+    send(|r| Cmd::AssetState(asset_id.to_string(), r))
+}
+
+pub fn sync_conflicts() -> Result<Vec<ConflictInfo>, String> {
+    send(Cmd::Conflicts)
+}
+
+/// `send_as_new`: send it again as a new asset; otherwise keep it only on this device.
+pub fn resolve_conflict(asset_id: &str, send_as_new: bool) -> Result<u64, String> {
+    let choice = if send_as_new {
+        pme_catalog::ConflictChoice::SendAsNew
+    } else {
+        pme_catalog::ConflictChoice::KeepLocal
+    };
+    send(|r| Cmd::Resolve(asset_id.to_string(), choice, r))
 }
 
 pub fn add_revision(asset_id: &str, file: &str) -> Result<u32, String> {

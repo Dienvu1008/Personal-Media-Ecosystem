@@ -67,7 +67,7 @@ pub fn device_dir() -> PathBuf {
     base.join("device")
 }
 
-fn dir() -> DeviceDir {
+pub(crate) fn dir() -> DeviceDir {
     DeviceDir::new(&device_dir())
 }
 

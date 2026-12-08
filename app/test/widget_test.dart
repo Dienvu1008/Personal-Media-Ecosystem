@@ -121,6 +121,63 @@ class FakeApi implements LibraryApi {
     auditEvents: 7,
     auditChainOk: true,
   );
+  final privacy = <String, String>{};
+  final resolved = <String>[];
+  var pendingConflicts = <ConflictInfo>[];
+  int syncRuns = 0;
+
+  @override
+  Stream<SyncProgressInfo> syncToHub() async* {
+    syncRuns++;
+    SyncProgressInfo ev(int done, {bool finished = false}) => SyncProgressInfo(
+      total: 2,
+      done: done,
+      committed: done,
+      sentBytes: done * 1000,
+      conflicts: finished ? 1 : 0,
+      failed: 0,
+      reconciled: finished,
+      finished: finished,
+      failures: const [],
+    );
+    yield ev(0);
+    yield ev(1);
+    pendingConflicts = [
+      const ConflictInfo(
+        assetId: 'a9',
+        fileName: 'gone.jpg',
+        note: 'deleted at the Hub',
+      ),
+    ];
+    yield ev(2, finished: true);
+  }
+
+  @override
+  Future<void> setPrivacy(String assetId, String p) async =>
+      privacy[assetId] = p;
+
+  @override
+  Future<AssetHubState> assetHubState(String assetId) async => AssetHubState(
+    privacy: privacy[assetId] ?? 'Normal',
+    revisions: 2,
+    atHub: 1,
+    pending: 1,
+    conflict: 0,
+    localOnly: 0,
+    hubState: 'active',
+  );
+
+  @override
+  Future<List<ConflictInfo>> conflicts() async => pendingConflicts;
+
+  @override
+  Future<void> resolveConflict(
+    String assetId, {
+    required bool sendAsNew,
+  }) async {
+    resolved.add('$assetId:$sendAsNew');
+    pendingConflicts = [];
+  }
 }
 
 class FakeDialogs implements Dialogs {
@@ -367,5 +424,63 @@ void main() {
     await tester.tap(find.text('Hub'));
     await tester.pumpAndSettle();
     expect(find.byType(HubView), findsOneWidget);
+  });
+
+  testWidgets(
+    'sending the library shows progress, the end and what to decide',
+    (tester) async {
+      final api = FakeApi();
+      tester.view.physicalSize = const Size(1400, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final hub = FakeHub()..current = hubState('paired');
+      await tester.pumpWidget(
+        PmeApp(api: api, dialogs: FakeDialogs(), hub: hub),
+      );
+      await tester.tap(find.byKey(const Key('open-library')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Hub'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Being at the Hub does not mean protected'),
+        findsOneWidget,
+      );
+      await tester.ensureVisible(find.byKey(const Key('hub-send')));
+      await tester.tap(find.byKey(const Key('hub-send')));
+      await tester.pumpAndSettle();
+      expect(api.syncRuns, 1);
+      expect(find.byKey(const Key('hub-send-finished')), findsOneWidget);
+      expect(find.textContaining('2 of 2'), findsOneWidget);
+      expect(
+        find.textContaining('caught up with the Hub first'),
+        findsOneWidget,
+      );
+      expect(find.text('gone.jpg'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('conflict-new-a9')));
+      await tester.tap(find.byKey(const Key('conflict-new-a9')));
+      await tester.pumpAndSettle();
+      expect(api.resolved, ['a9:true']);
+      expect(find.text('gone.jpg'), findsNothing);
+    },
+  );
+
+  testWidgets('the asset screen shows its Hub state and sets Hidden or Vault', (
+    tester,
+  ) async {
+    final api = FakeApi();
+    await openLibrary(tester, api, FakeDialogs());
+    await tester.tap(find.text('file 1.jpg'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'At the Hub: 1 of 2 revisions, 1 waiting. Not yet protected by a backup.',
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Vault'));
+    await tester.pumpAndSettle();
+    expect(api.privacy['a1'], 'Vault');
+    expect(find.textContaining('stays on this device'), findsWidgets);
+    expect(find.text('Stays on this device (Vault).'), findsOneWidget);
   });
 }

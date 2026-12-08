@@ -5,6 +5,8 @@
 //! cargo run -p pme_link --example device -- <state-folder> pair <host:port> <code> <name>
 //! cargo run -p pme_link --example device -- <state-folder> wait
 //! cargo run -p pme_link --example device -- <state-folder> check
+//! cargo run -p pme_link --example device -- <state-folder> import <library> <folder>
+//! cargo run -p pme_link --example device -- <state-folder> sync <library>
 //! ```
 
 use pme_link::{DeviceDir, LinkError, PairProgress};
@@ -18,6 +20,8 @@ fn main() -> ExitCode {
         [dir, "pair", addr, code, name] => pair(Path::new(dir), addr, code, name),
         [dir, "wait"] => wait(Path::new(dir)),
         [dir, "check"] => check(Path::new(dir)),
+        [_, "import", lib, folder] => import(Path::new(lib), Path::new(folder)),
+        [dir, "sync", lib] => sync(Path::new(dir), Path::new(lib)),
         _ => {
             eprintln!("usage: device <folder> pair <host:port> <code> <name> | wait | check");
             return ExitCode::from(2);
@@ -69,7 +73,36 @@ fn check(dir: &Path) -> Result<(), LinkError> {
         s.grant().session_id,
         s.grant().expires_at
     );
-    println!("manifest: {:?}", s.manifest()?);
-    println!("ingest:   {:?}", s.ingest()?);
+    let m = s.call(|c, t| c.manifest(t, 0))?;
+    println!("manifest: {} changes, head {}", m.entries.len(), m.head);
+    Ok(())
+}
+
+fn import(lib: &Path, folder: &Path) -> Result<(), LinkError> {
+    // No worker given: files are kept with their file time (enough for a manual sync run).
+    let mut imp = pme_import::Importer::open(lib, Path::new("missing-worker"), Default::default())
+        .map_err(|e| LinkError::Protocol(e.to_string()))?;
+    let r = imp
+        .import_folder(folder)
+        .map_err(|e| LinkError::Protocol(e.to_string()))?;
+    println!("imported {} files", r.counts.imported);
+    Ok(())
+}
+
+fn sync(dir: &Path, lib: &Path) -> Result<(), LinkError> {
+    let mut catalog = pme_catalog::CatalogWriter::open(&lib.join("catalog.db"))
+        .map_err(|e| LinkError::Protocol(e.to_string()))?;
+    let store = pme_storage::OriginalStore::open(&lib.join("originals"))
+        .map_err(|e| LinkError::Protocol(e.to_string()))?;
+    let r = pme_link::sync::run(&DeviceDir::new(dir), &mut catalog, &store, &mut |p| {
+        eprintln!(
+            "{}/{} committed {} sent {} bytes",
+            p.done, p.total, p.committed, p.sent_bytes
+        )
+    })?;
+    println!("{:?}", r.progress);
+    for (name, why) in r.failures {
+        println!("not sent: {name}: {why}");
+    }
     Ok(())
 }

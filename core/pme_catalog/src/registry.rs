@@ -91,6 +91,8 @@ pub struct Presentation<'a> {
     pub public_key: &'a [u8],
     pub display_name: &'a str,
     pub key_protection: &'a str,
+    /// `desktop` or `phone`: selects the Maximum_Offline_Period.
+    pub device_class: &'a str,
     /// Network source, for the audit entry only.
     pub peer: &'a str,
     pub now: i64,
@@ -163,12 +165,20 @@ pub struct DeviceRecord {
     pub ended_by: Option<String>,
     pub end_reason: Option<String>,
     pub revocation_list_version: Option<u64>,
+    pub device_class: String,
+    /// Last change sequence the Device confirmed (schema 1.4).
+    pub checkpoint_seq: u64,
+    /// When the Device last completed a sync, by the Hub's clock.
+    pub last_sync_at: Option<i64>,
+    /// The Device must reconcile before it may submit anything (deletion-lifecycle 5).
+    pub reconcile_required: bool,
 }
 
 const DEVICE_COLUMNS: &str = "d.device_id, d.display_name, d.fingerprint, d.public_key, d.roles,
     d.key_protection, d.state, d.presented_at, t.expires_at, d.paired_at, d.paired_by,
     d.credential_expires_at, d.last_session_at, d.ended_at, d.ended_by, d.end_reason,
-    d.revocation_list_version";
+    d.revocation_list_version, d.device_class, d.checkpoint_seq, d.last_sync_at,
+    d.reconcile_required";
 
 fn device_row(r: &rusqlite::Row) -> rusqlite::Result<(DeviceRecord, String)> {
     let state: String = r.get(6)?;
@@ -191,6 +201,10 @@ fn device_row(r: &rusqlite::Row) -> rusqlite::Result<(DeviceRecord, String)> {
             ended_by: r.get(14)?,
             end_reason: r.get(15)?,
             revocation_list_version: r.get::<_, Option<i64>>(16)?.map(|v| v as u64),
+            device_class: r.get(17)?,
+            checkpoint_seq: r.get::<_, i64>(18)? as u64,
+            last_sync_at: r.get(19)?,
+            reconcile_required: r.get::<_, i64>(20)? == 1,
         },
         state,
     ))
@@ -369,6 +383,7 @@ impl CatalogWriter {
                 } else if !name_ok
                     || !is_hex(p.fingerprint, 64)
                     || !matches!(p.key_protection, "platform-store" | "owner-only-file")
+                    || !matches!(p.device_class, "desktop" | "phone")
                 {
                     Some(PairingRefusal::BadRequest)
                 } else {
@@ -398,8 +413,8 @@ impl CatalogWriter {
         )?;
         let device_id: String = tx.query_row(
             "INSERT INTO device(display_name, fingerprint, public_key, roles, key_protection,
-                                token_id, state, presented_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'Enrolling', ?7) RETURNING device_id",
+                                token_id, state, presented_at, device_class)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'Enrolling', ?7, ?8) RETURNING device_id",
             params![
                 p.display_name.trim(),
                 p.fingerprint,
@@ -407,7 +422,8 @@ impl CatalogWriter {
                 roles,
                 p.key_protection,
                 p.token_id,
-                p.now
+                p.now,
+                p.device_class
             ],
             |r| r.get(0),
         )?;

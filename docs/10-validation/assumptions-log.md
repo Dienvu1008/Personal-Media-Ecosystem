@@ -437,6 +437,10 @@ These Assumptions are declared in the RD-05 proposal and evaluation documents (t
 | PE-8 | Change volume `c`: the share of `orig` that is added, changed or deleted per day is 0.01%, 0.03% and 0.10% (low, base, high). Chosen only so that the sections of the document can show the arithmetic. No document gives a change rate (A-SB09). | Low | [rd-05-parameter-evaluation.md, defined here](./rd-05-parameter-evaluation.md#23-assumptions-introduced-by-this-document) |
 | PE-9 | Run interval `I`: one run per lineage every 24 hours, used only to size the data written between two runs and the age of the newest counted point. The documents give RPO values and no run schedule. | Low | [rd-05-parameter-evaluation.md, defined here](./rd-05-parameter-evaluation.md#23-assumptions-introduced-by-this-document) |
 | PE-10 | Storage price: 6 USD per TB-month (base) for held bytes, used only to show that held bytes are cheap compared with time exposure. No price appears in the sources. | Low | [rd-05-parameter-evaluation.md, defined here](./rd-05-parameter-evaluation.md#23-assumptions-introduced-by-this-document) |
+| A-SY01 | Sync chunk size 4 MiB with SHA-256 per chunk suits phone and desktop links. Not measured; checked in 26.E. | Low | [phase-02-2-sync-proposal.md, defined here](../12-roadmap/phase-02-2-sync-proposal.md#7-reviewer-decisions-2026-12-08) |
+| A-SY02 | Maximum_Offline_Period starting values: desktop or laptop Device 90 days, phone or tablet Device 30 days (deletion-lifecycle 3.2). | Low | [phase-02-2-sync-proposal.md, defined here](../12-roadmap/phase-02-2-sync-proposal.md#7-reviewer-decisions-2026-12-08) |
+| A-SY03 | A Device that never completed a sync counts its offline time from its pairing time. | Low | [phase-02-2-sync-proposal.md, defined here](../12-roadmap/phase-02-2-sync-proposal.md#7-reviewer-decisions-2026-12-08) |
+| A-SY04 | An ingest offer body of at most 1 MiB (chunk list for files up to about 60 GiB) is enough. | Low | [phase-02-2-sync-proposal.md, defined here](../12-roadmap/phase-02-2-sync-proposal.md#7-reviewer-decisions-2026-12-08) |
 
 ## 3. Registration notes
 

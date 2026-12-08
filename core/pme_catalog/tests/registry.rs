@@ -58,6 +58,7 @@ fn present(w: &mut CatalogWriter, token_id: &str, secret: u64, fp: u64, now: i64
         public_key: &[1, 2, 3],
         display_name: "Phone",
         key_protection: "owner-only-file",
+        device_class: "desktop",
         peer: "192.0.2.1:5000",
         now,
     })
@@ -94,7 +95,7 @@ fn kinds(w: &CatalogWriter) -> Vec<String> {
 fn pairing_ceremony_records_an_active_device_with_audit() {
     let d = Dir::new();
     let mut w = CatalogWriter::open(&d.db()).unwrap();
-    assert_eq!(w.schema_version().unwrap().to_string(), "1.3");
+    assert_eq!(w.schema_version().unwrap().to_string(), "1.4");
     let t = issue(&mut w, 1, 11);
     assert_eq!(w.open_pairing_tokens(T0).unwrap(), 1);
     let PresentResult::Enrolling { device_id } = present(&mut w, &t, 11, 0xabc, T0 + 10) else {
@@ -352,13 +353,15 @@ fn the_schema_enforces_the_registry_rules() {
 }
 
 #[test]
-fn a_1_2_catalog_is_upgraded_to_1_3_with_an_empty_registry() {
+fn a_1_2_catalog_is_upgraded_with_an_empty_registry() {
     let d = Dir::new();
     drop(CatalogWriter::open(&d.db()).unwrap());
     // Turn it back into a 1.2 catalog: drop the 1.3 objects and the version.
     let raw = Connection::open(d.db()).unwrap();
     raw.execute_batch(
-        "DROP TABLE device; DROP TABLE pairing_token; DROP TABLE revocation_list_version;
+        "DROP TABLE hub_asset; DROP TABLE sync_offer; DROP TABLE sync_change; DROP TABLE tombstone;
+         DROP TABLE ingest_operation; DROP TABLE offline_period;
+         DROP TABLE device; DROP TABLE pairing_token; DROP TABLE revocation_list_version;
          UPDATE meta SET v='1.2' WHERE k='schema_version';",
     )
     .unwrap();
@@ -368,7 +371,7 @@ fn a_1_2_catalog_is_upgraded_to_1_3_with_an_empty_registry() {
         Err(Error::NeedsMigration { .. })
     ));
     let w = CatalogWriter::open(&d.db()).unwrap();
-    assert_eq!(w.schema_version().unwrap().to_string(), "1.3");
+    assert_eq!(w.schema_version().unwrap().to_string(), "1.4");
     assert!(w.list_devices().unwrap().is_empty());
     assert_eq!(w.revocation_list_version().unwrap(), 0);
 }

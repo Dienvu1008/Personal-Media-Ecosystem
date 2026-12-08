@@ -111,6 +111,21 @@ impl Drop for Env {
     }
 }
 
+fn stub_offer() -> pme_link::protocol::IngestOffer {
+    pme_link::protocol::IngestOffer {
+        protocol: PROTOCOL_VERSION,
+        op_id: "0".repeat(32),
+        hub_asset_id: None,
+        content_hash: HASH.into(),
+        size: 1,
+        chunk_size: 1,
+        chunk_hashes: vec![HASH.into()],
+        original_name: "a.jpg".into(),
+        source_mtime_ns: 0,
+        privacy: "Normal".into(),
+    }
+}
+
 const HASH: &str = "00000000000000000000000000000000000000000000000000000000000000aa";
 
 #[test]
@@ -149,9 +164,8 @@ fn pairing_ceremony_end_to_end() {
     assert!(dev.pending().unwrap().is_none());
 
     let mut s = dev.connect().unwrap();
-    assert_eq!(s.manifest().unwrap().increment, "02.2");
+    assert_eq!(s.call(|c, t| c.manifest(t, 0)).unwrap().entries.len(), 0);
     assert_eq!(s.object(HASH).unwrap().status, "not_implemented");
-    assert_eq!(s.ingest().unwrap().status, "not_implemented");
 
     let kinds: Vec<String> = env.audit().into_iter().map(|a| a.kind).collect();
     for k in [
@@ -214,11 +228,11 @@ fn a01_unpaired_device_is_refused_three_times_with_three_audit_entries() {
     let stranger = Identity::generate().unwrap();
     let before = env.last_seq();
     let mut c = HubClient::new(&env.addr(), &stranger, env.hub().fingerprint()).unwrap();
-    assert!(c.manifest("00").is_err());
+    assert!(c.manifest("00", 0).is_err());
     c.disconnect();
     assert!(c.object("00", HASH).is_err());
     c.disconnect();
-    assert!(c.ingest("00").is_err());
+    assert!(c.offer("00", &stub_offer()).is_err());
     let refused = env.refusals_since(before);
     assert_eq!(refused.len(), 3, "{refused:?}");
     for r in &refused {
@@ -242,7 +256,12 @@ fn a01_unpaired_device_during_a_pairing_window_is_refused_per_request() {
     let stranger = Identity::generate().unwrap();
     let before = env.last_seq();
     let mut c = HubClient::new(&env.addr(), &stranger, env.hub().fingerprint()).unwrap();
-    for r in [c.manifest("00"), c.object("00", HASH), c.ingest("00")] {
+    let results = vec![
+        c.manifest("00", 0).map(|_| ()),
+        c.object("00", HASH).map(|_| ()),
+        c.offer("00", &stub_offer()).map(|_| ()),
+    ];
+    for r in results {
         match r {
             Err(LinkError::Refused {
                 status: 403,
@@ -290,7 +309,7 @@ fn a_paired_device_needs_its_own_unexpired_token_on_every_request() {
     // A's token on B's connection: bound to another key.
     let before = env.last_seq();
     assert!(matches!(
-        cb.manifest(&token_a),
+        cb.manifest(&token_a, 0),
         Err(LinkError::Refused { status: 401, .. })
     ));
     assert!(
@@ -299,12 +318,12 @@ fn a_paired_device_needs_its_own_unexpired_token_on_every_request() {
             .contains("access-token-bound-to-another-key")
     );
     // A random token.
-    assert!(cb.manifest(&"ab".repeat(32)).is_err());
+    assert!(cb.manifest(&"ab".repeat(32), 0).is_err());
 
     // Tokens expire after 15 minutes; a new session gives a new one.
-    assert!(sa.manifest().is_ok());
+    assert!(sa.call(|c, t| c.manifest(t, 0)).is_ok());
     env.clock.advance(15 * 60);
-    match sa.manifest() {
+    match sa.call(|c, t| c.manifest(t, 0)) {
         Err(LinkError::Refused {
             status: 401,
             reason: why,
@@ -314,7 +333,7 @@ fn a_paired_device_needs_its_own_unexpired_token_on_every_request() {
         other => panic!("{other:?}"),
     }
     let mut sa = a.connect().unwrap();
-    assert!(sa.manifest().is_ok());
+    assert!(sa.call(|c, t| c.manifest(t, 0)).is_ok());
 }
 
 /// 02-A6.
@@ -329,7 +348,7 @@ fn a06_device_revoked_while_offline_is_refused_on_reconnect_and_old_sessions_are
         .0;
     let old_token = {
         let mut s = dev.connect().unwrap();
-        assert!(s.manifest().is_ok());
+        assert!(s.call(|c, t| c.manifest(t, 0)).is_ok());
         s.grant().access_token.clone()
     };
     // The Device goes offline (its connection is gone) and is revoked at the Hub.
@@ -343,7 +362,7 @@ fn a06_device_revoked_while_offline_is_refused_on_reconnect_and_old_sessions_are
     // Its earlier session is invalid: the old token on a new connection with its own key.
     let before = env.last_seq();
     let mut c = HubClient::new(&env.addr(), &key, env.hub().fingerprint()).unwrap();
-    assert!(matches!(c.manifest(&old_token), Err(LinkError::Revoked)));
+    assert!(matches!(c.manifest(&old_token, 0), Err(LinkError::Revoked)));
     assert!(matches!(c.start_session(), Err(LinkError::Revoked)));
     let refused = env.refusals_since(before);
     assert_eq!(refused.len(), 2);
@@ -357,7 +376,7 @@ fn a06_device_revoked_while_offline_is_refused_on_reconnect_and_old_sessions_are
     drop(c);
     env.restart();
     let mut c = HubClient::new(&env.addr(), &key, env.hub().fingerprint()).unwrap();
-    assert!(matches!(c.manifest(&old_token), Err(LinkError::Revoked)));
+    assert!(matches!(c.manifest(&old_token, 0), Err(LinkError::Revoked)));
 
     // The Device in the user's hands learns "revoked" and removes its credentials.
     assert!(matches!(dev.connect(), Err(LinkError::Revoked)));
@@ -389,7 +408,7 @@ fn revocation_ends_an_open_connection() {
         .0;
     let mut c = HubClient::new(&env.addr(), &key, env.hub().fingerprint()).unwrap();
     let grant = c.start_session().unwrap();
-    assert!(c.manifest(&grant.access_token).is_ok());
+    assert!(c.manifest(&grant.access_token, 0).is_ok());
     assert_eq!(env.hub().open_connections(), 1);
     env.hub()
         .revoke(&pin.device_id, RevocationReason::Stolen, "local-admin:test")
@@ -404,10 +423,10 @@ fn revocation_ends_an_open_connection() {
         "connection closed by the Hub"
     );
     // The next request (on a new connection) is refused as revoked.
-    let r = c.manifest(&grant.access_token);
+    let r = c.manifest(&grant.access_token, 0);
     let r = match r {
         Err(LinkError::Revoked) => r,
-        _ => c.manifest(&grant.access_token),
+        _ => c.manifest(&grant.access_token, 0),
     };
     assert!(matches!(r, Err(LinkError::Revoked)), "{r:?}");
 }
@@ -443,6 +462,7 @@ fn wrong_secrets_void_the_token_and_attempts_are_rate_limited() {
         secret: "00".repeat(16),
         name: "Guess".into(),
         key_protection: "owner-only-file".into(),
+        device_class: "desktop".into(),
     };
     for _ in 0..5 {
         match c.pair(&req) {

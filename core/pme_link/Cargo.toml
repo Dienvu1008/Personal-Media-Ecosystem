@@ -9,6 +9,9 @@ rust-version.workspace = true
 
 [dependencies]
 pme_identity = { path = "../pme_identity" }
+# The Device sync engine works on the open library (02.2).
+pme_catalog = { path = "../pme_catalog" }
+pme_storage = { path = "../pme_storage" }
 # TLS 1.3 only: the tls12 feature is off, so TLS 1.2 code is not even compiled in.
 rustls = { version = "0.23.48", default-features = false, features = ["std", "aws_lc_rs"] }
 tokio-rustls = { version = "0.26.6", default-features = false, features = ["aws_lc_rs"] }
@@ -21,3 +24,6 @@ sha2 = "0.11.3"
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+pme_import = { path = "../pme_import" }

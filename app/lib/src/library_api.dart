@@ -14,6 +14,13 @@ abstract class LibraryApi {
   Future<List<RevisionInfo>> revisions(String assetId);
   Future<int> addRevision(String assetId, String file);
   Future<PostureInfo> posture();
+
+  /// Sends the open library to the paired Hub (02.2).
+  Stream<SyncProgressInfo> syncToHub();
+  Future<void> setPrivacy(String assetId, String privacy);
+  Future<AssetHubState> assetHubState(String assetId);
+  Future<List<ConflictInfo>> conflicts();
+  Future<void> resolveConflict(String assetId, {required bool sendAsNew});
 }
 
 class RustLibraryApi implements LibraryApi {
@@ -40,6 +47,24 @@ class RustLibraryApi implements LibraryApi {
 
   @override
   Future<PostureInfo> posture() => rust.posture();
+
+  @override
+  Stream<SyncProgressInfo> syncToHub() => rust.syncToHub();
+
+  @override
+  Future<void> setPrivacy(String assetId, String privacy) =>
+      rust.setPrivacy(assetId: assetId, privacy: privacy);
+
+  @override
+  Future<AssetHubState> assetHubState(String assetId) =>
+      rust.assetHubState(assetId: assetId);
+
+  @override
+  Future<List<ConflictInfo>> conflicts() => rust.syncConflicts();
+
+  @override
+  Future<void> resolveConflict(String assetId, {required bool sendAsNew}) =>
+      rust.resolveConflict(assetId: assetId, sendAsNew: sendAsNew);
 }
 
 abstract class Dialogs {

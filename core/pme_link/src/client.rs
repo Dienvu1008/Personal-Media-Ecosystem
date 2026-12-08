@@ -3,11 +3,12 @@
 
 use crate::code::CodeError;
 use crate::protocol::{
-    MAX_BODY, NotYet, PROTOCOL_VERSION, PairRequest, PairResponse, PairStatus, Refusal,
-    SessionGrant, StatusRequest, path,
+    CheckpointAnswer, CheckpointRequest, IngestOffer, IngestStatus, MAX_BODY, MAX_MANIFEST_BODY,
+    Manifest, NotYet, PROTOCOL_VERSION, PairRequest, PairResponse, PairStatus, Refusal,
+    SessionGrant, StatusRequest, Tombstones, path,
 };
 use crate::tls::{HUB_SERVER_NAME, PinnedHub, client_config};
-use hyper::body::Incoming;
+use hyper::body::{Bytes, Frame, Incoming};
 use hyper::client::conn::http1::SendRequest;
 use hyper::{Method, Request};
 use hyper_util::rt::TokioIo;
@@ -108,6 +109,35 @@ pub async fn read_body(mut body: Incoming, limit: usize) -> std::io::Result<Vec<
     Ok(out)
 }
 
+/// A request body of raw bytes (JSON text or a chunk), sent in one frame.
+pub struct RawBody(Option<Bytes>);
+
+impl RawBody {
+    pub fn new(bytes: Vec<u8>) -> RawBody {
+        RawBody(Some(Bytes::from(bytes)))
+    }
+}
+
+impl hyper::body::Body for RawBody {
+    type Data = Bytes;
+    type Error = std::convert::Infallible;
+
+    fn poll_frame(
+        mut self: std::pin::Pin<&mut Self>,
+        _cx: &mut std::task::Context<'_>,
+    ) -> std::task::Poll<Option<Result<Frame<Bytes>, Self::Error>>> {
+        std::task::Poll::Ready(self.0.take().map(|b| Ok(Frame::data(b))))
+    }
+
+    fn is_end_stream(&self) -> bool {
+        self.0.is_none()
+    }
+
+    fn size_hint(&self) -> hyper::body::SizeHint {
+        hyper::body::SizeHint::with_exact(self.0.as_ref().map(|b| b.len() as u64).unwrap_or(0))
+    }
+}
+
 /// An HTTP answer: status and body bytes.
 #[derive(Debug, Clone)]
 pub struct Answer {
@@ -144,7 +174,7 @@ pub struct HubClient {
     address: String,
     config: Arc<rustls::ClientConfig>,
     pin: Arc<PinnedHub>,
-    sender: Option<SendRequest<String>>,
+    sender: Option<SendRequest<RawBody>>,
 }
 
 impl HubClient {
@@ -171,7 +201,7 @@ impl HubClient {
         address: String,
         config: Arc<rustls::ClientConfig>,
         pin: Arc<PinnedHub>,
-    ) -> Result<SendRequest<String>, LinkError> {
+    ) -> Result<SendRequest<RawBody>, LinkError> {
         let tcp = tokio::time::timeout(CONNECT_TIMEOUT, TcpStream::connect(&address))
             .await
             .map_err(|_| LinkError::Timeout)??;
@@ -213,13 +243,33 @@ impl HubClient {
         self.sender = None;
     }
 
-    /// One request on the current connection, opening it first when needed.
+    /// One request with a JSON body (or none), opening the connection first when needed.
     pub fn request(
         &mut self,
         method: Method,
         uri: &str,
         bearer: Option<&str>,
         body: Option<String>,
+    ) -> Result<Answer, LinkError> {
+        let json = body.is_some();
+        self.send(
+            method,
+            uri,
+            bearer,
+            body.map(String::into_bytes),
+            json,
+            MAX_BODY,
+        )
+    }
+
+    fn send(
+        &mut self,
+        method: Method,
+        uri: &str,
+        bearer: Option<&str>,
+        body: Option<Vec<u8>>,
+        json: bool,
+        limit: usize,
     ) -> Result<Answer, LinkError> {
         self.connect()?;
         let mut builder = Request::builder()
@@ -229,11 +279,13 @@ impl HubClient {
         if let Some(t) = bearer {
             builder = builder.header("authorization", format!("Bearer {t}"));
         }
-        if body.is_some() {
+        if json {
             builder = builder.header("content-type", "application/json");
+        } else if body.is_some() {
+            builder = builder.header("content-type", "application/octet-stream");
         }
         let req = builder
-            .body(body.unwrap_or_default())
+            .body(RawBody::new(body.unwrap_or_default()))
             .map_err(|e| LinkError::Protocol(e.to_string()))?;
         let sender = self.sender.as_mut().ok_or(LinkError::NotPaired)?;
         let result = self.rt.block_on(async {
@@ -247,7 +299,7 @@ impl HubClient {
                     .await
                     .map_err(|e| LinkError::Io(std::io::Error::other(e)))?;
                 let status = resp.status().as_u16();
-                let body = read_body(resp.into_body(), MAX_BODY).await?;
+                let body = read_body(resp.into_body(), limit).await?;
                 Ok::<_, LinkError>(Answer { status, body })
             })
             .await
@@ -290,19 +342,78 @@ impl HubClient {
         .json()
     }
 
-    pub fn manifest(&mut self, token: &str) -> Result<NotYet, LinkError> {
-        self.request(Method::GET, path::MANIFEST, Some(token), None)
-            .and_then(|a| not_yet(&a))
+    /// Manifest changes after `after` (device-sync 1.2).
+    pub fn manifest(&mut self, token: &str, after: u64) -> Result<Manifest, LinkError> {
+        let uri = format!("{}?after={after}", path::MANIFEST);
+        self.send(
+            Method::GET,
+            &uri,
+            Some(token),
+            None,
+            false,
+            MAX_MANIFEST_BODY,
+        )?
+        .json()
+    }
+
+    pub fn tombstones(&mut self, token: &str) -> Result<Tombstones, LinkError> {
+        self.send(
+            Method::GET,
+            path::TOMBSTONES,
+            Some(token),
+            None,
+            false,
+            MAX_MANIFEST_BODY,
+        )?
+        .json()
+    }
+
+    /// Confirms that the Device applied every change up to `seq`.
+    pub fn checkpoint(&mut self, token: &str, seq: u64) -> Result<CheckpointAnswer, LinkError> {
+        let body = serde_json::to_string(&CheckpointRequest {
+            protocol: PROTOCOL_VERSION,
+            seq,
+        })
+        .map_err(|e| LinkError::Protocol(e.to_string()))?;
+        self.request(Method::POST, path::CHECKPOINT, Some(token), Some(body))?
+            .json()
+    }
+
+    /// Step 1: the offer. A known operation answers with its recorded state.
+    pub fn offer(&mut self, token: &str, offer: &IngestOffer) -> Result<IngestStatus, LinkError> {
+        let body = serde_json::to_vec(offer).map_err(|e| LinkError::Protocol(e.to_string()))?;
+        self.send(
+            Method::POST,
+            path::INGEST,
+            Some(token),
+            Some(body),
+            true,
+            MAX_BODY,
+        )?
+        .json()
+    }
+
+    pub fn ingest_status(&mut self, token: &str, op_id: &str) -> Result<IngestStatus, LinkError> {
+        let uri = format!("{}/{op_id}", path::INGEST);
+        self.request(Method::GET, &uri, Some(token), None)?.json()
+    }
+
+    /// Sends chunk `index` of an operation as raw bytes.
+    pub fn put_chunk(
+        &mut self,
+        token: &str,
+        op_id: &str,
+        index: u32,
+        bytes: Vec<u8>,
+    ) -> Result<IngestStatus, LinkError> {
+        let uri = format!("{}/{op_id}/chunks/{index}", path::INGEST);
+        self.send(Method::PUT, &uri, Some(token), Some(bytes), false, MAX_BODY)?
+            .json()
     }
 
     pub fn object(&mut self, token: &str, hash: &str) -> Result<NotYet, LinkError> {
         let uri = format!("{}/{hash}", path::OBJECTS);
         self.request(Method::GET, &uri, Some(token), None)
-            .and_then(|a| not_yet(&a))
-    }
-
-    pub fn ingest(&mut self, token: &str) -> Result<NotYet, LinkError> {
-        self.request(Method::POST, path::INGEST, Some(token), Some("{}".into()))
             .and_then(|a| not_yet(&a))
     }
 }

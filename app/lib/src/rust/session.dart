@@ -7,6 +7,77 @@ import 'frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+/// Where one asset stands with the Hub, for the asset screen.
+class AssetHubState {
+  final String privacy;
+  final int revisions;
+  final int atHub;
+  final int pending;
+  final int conflict;
+  final int localOnly;
+
+  /// `active`, `trashed` or `tombstoned` as last seen; `None` before the first send.
+  final String? hubState;
+
+  const AssetHubState({
+    required this.privacy,
+    required this.revisions,
+    required this.atHub,
+    required this.pending,
+    required this.conflict,
+    required this.localOnly,
+    this.hubState,
+  });
+
+  @override
+  int get hashCode =>
+      privacy.hashCode ^
+      revisions.hashCode ^
+      atHub.hashCode ^
+      pending.hashCode ^
+      conflict.hashCode ^
+      localOnly.hashCode ^
+      hubState.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AssetHubState &&
+          runtimeType == other.runtimeType &&
+          privacy == other.privacy &&
+          revisions == other.revisions &&
+          atHub == other.atHub &&
+          pending == other.pending &&
+          conflict == other.conflict &&
+          localOnly == other.localOnly &&
+          hubState == other.hubState;
+}
+
+/// An asset deleted at the Hub that still has revisions here: the user decides (S14).
+class ConflictInfo {
+  final String assetId;
+  final String fileName;
+  final String note;
+
+  const ConflictInfo({
+    required this.assetId,
+    required this.fileName,
+    required this.note,
+  });
+
+  @override
+  int get hashCode => assetId.hashCode ^ fileName.hashCode ^ note.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ConflictInfo &&
+          runtimeType == other.runtimeType &&
+          assetId == other.assetId &&
+          fileName == other.fileName &&
+          note == other.note;
+}
+
 class FailedFile {
   final String fileName;
   final String reason;
@@ -226,6 +297,60 @@ class RevisionInfo {
           fileName == other.fileName &&
           size == other.size &&
           contentHash == other.contentHash;
+}
+
+/// Progress of a send to the Hub (02.2). `finished` is set on the last event.
+class SyncProgressInfo {
+  final PlatformInt64 total;
+  final PlatformInt64 done;
+  final PlatformInt64 committed;
+  final PlatformInt64 sentBytes;
+  final PlatformInt64 conflicts;
+  final PlatformInt64 failed;
+  final bool reconciled;
+  final bool finished;
+
+  /// Only in the last event: (file name, reason) of revisions not sent, at most 100.
+  final List<FailedFile> failures;
+
+  const SyncProgressInfo({
+    required this.total,
+    required this.done,
+    required this.committed,
+    required this.sentBytes,
+    required this.conflicts,
+    required this.failed,
+    required this.reconciled,
+    required this.finished,
+    required this.failures,
+  });
+
+  @override
+  int get hashCode =>
+      total.hashCode ^
+      done.hashCode ^
+      committed.hashCode ^
+      sentBytes.hashCode ^
+      conflicts.hashCode ^
+      failed.hashCode ^
+      reconciled.hashCode ^
+      finished.hashCode ^
+      failures.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SyncProgressInfo &&
+          runtimeType == other.runtimeType &&
+          total == other.total &&
+          done == other.done &&
+          committed == other.committed &&
+          sentBytes == other.sentBytes &&
+          conflicts == other.conflicts &&
+          failed == other.failed &&
+          reconciled == other.reconciled &&
+          finished == other.finished &&
+          failures == other.failures;
 }
 
 class TierInfo {

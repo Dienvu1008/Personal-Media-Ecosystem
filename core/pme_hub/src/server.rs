@@ -6,7 +6,7 @@ use hyper::body::Incoming;
 use hyper::service::service_fn;
 use hyper::{Request, Response};
 use hyper_util::rt::{TokioIo, TokioTimer};
-use pme_link::protocol::MAX_BODY;
+use pme_link::protocol::{CHUNK_SIZE, MAX_BODY, MAX_OFFER_BODY};
 use std::convert::Infallible;
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -46,14 +46,36 @@ async fn serve_one(inner: Arc<Inner>, tcp: TcpStream, peer: SocketAddr) {
         async move {
             let method = req.method().as_str().to_string();
             let path = req.uri().path().to_string();
+            let query = req.uri().query().map(str::to_string);
             let bearer = req
                 .headers()
                 .get(hyper::header::AUTHORIZATION)
                 .and_then(|v| v.to_str().ok())
                 .and_then(|v| v.strip_prefix("Bearer "))
                 .map(|v| v.trim().to_string());
-            let reply = match pme_link::client::read_body(req.into_body(), MAX_BODY).await {
-                Ok(body) => inner.handle(&conn, &method, &path, bearer.as_deref(), &body),
+            // Each route reads at most what it needs: a chunk, an offer, or a control message.
+            let limit = match (method.as_str(), path.starts_with("/v1/ingest")) {
+                ("PUT", true) => CHUNK_SIZE as usize,
+                ("POST", true) => MAX_OFFER_BODY,
+                _ => MAX_BODY,
+            };
+            let reply = match pme_link::client::read_body(req.into_body(), limit).await {
+                // Registry and file work blocks, so it runs off the async threads.
+                Ok(body) => {
+                    let (inner, conn) = (inner.clone(), conn.clone());
+                    tokio::task::spawn_blocking(move || {
+                        inner.handle(
+                            &conn,
+                            &method,
+                            &path,
+                            query.as_deref(),
+                            bearer.as_deref(),
+                            &body,
+                        )
+                    })
+                    .await
+                    .unwrap_or_else(|_| crate::hub::internal_error())
+                }
                 Err(_) => crate::hub::too_large(&inner, &conn, &method, &path),
             };
             let resp = Response::builder()

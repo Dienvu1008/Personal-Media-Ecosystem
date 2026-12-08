@@ -6,6 +6,8 @@
 //! pme_hub [--dir <folder>] pair start | pair list | pair confirm <device-id> | pair reject <device-id>
 //! pme_hub [--dir <folder>] devices
 //! pme_hub [--dir <folder>] revoke <device-id> <lost|stolen|suspected-compromise|retired>
+//! pme_hub [--dir <folder>] assets | asset <show|trash|restore|delete-now|hide|unhide> <asset-id>
+//! pme_hub [--dir <folder>] config offline-period <desktop|phone> [days]
 //! ```
 //!
 //! The folder defaults to `$PME_HUB_DIR`, else `~/.local/share/pme-hub`. Administration commands
@@ -33,7 +35,19 @@ fn usage() -> ExitCode {
            pair confirm <device-id>       confirm after comparing fingerprints\n  \
            pair reject <device-id>        decline a pairing\n  \
            devices                        every registry entry\n  \
-           revoke <device-id> <reason>    reason: lost, stolen, suspected-compromise, retired"
+           revoke <device-id> <reason>    reason: lost, stolen, suspected-compromise, retired
+  \
+           assets                         Normal assets (Hidden and Vault are only counted)
+  \
+           asset show <asset-id>
+  \
+           asset trash|restore <asset-id>
+  \
+           asset delete-now <asset-id>    commits a Tombstone per revision; no restore after it
+  \
+           asset hide|unhide <asset-id>   Privacy_Class Hidden or Normal
+  \
+           config offline-period <desktop|phone> [days]"
     );
     ExitCode::from(2)
 }
@@ -95,6 +109,22 @@ fn print_device(d: &Value) {
     }
 }
 
+fn print_asset(a: &Value) {
+    println!(
+        "{}  {:<8} {:<7} {} revision(s){}  {}",
+        s(a, "asset_id"),
+        s(a, "state"),
+        s(a, "privacy"),
+        a["revisions"],
+        if a["tombstoned"].as_bool() == Some(true) {
+            " deleted"
+        } else {
+            ""
+        },
+        s(a, "name")
+    );
+}
+
 fn show(req: &AdminRequest, resp: &AdminResponse) -> ExitCode {
     if !resp.ok {
         eprintln!("error: {}", resp.error.as_deref().unwrap_or("unknown"));
@@ -126,6 +156,27 @@ fn show(req: &AdminRequest, resp: &AdminResponse) -> ExitCode {
             println!("Paired. Device {} is Active.", s(r, "name"));
         }
         AdminRequest::PairReject { device_id } => println!("Pairing of {device_id} rejected."),
+        AdminRequest::Assets => {
+            for a in r["assets"].as_array().cloned().unwrap_or_default() {
+                print_asset(&a);
+            }
+            println!("({} Hidden or Vault assets not listed)", r["not_listed"]);
+        }
+        AdminRequest::Asset { .. } => print_asset(r),
+        AdminRequest::Trash { asset_id } => println!("Asset {asset_id} is in the trash."),
+        AdminRequest::Restore { asset_id } => println!("Asset {asset_id} restored."),
+        AdminRequest::DeleteNow { asset_id } => println!(
+            "Asset {asset_id} deleted: {} Tombstones. Its bytes stay until a later increment removes them.",
+            r["tombstones"]
+        ),
+        AdminRequest::Privacy { asset_id, privacy } => {
+            println!("Asset {asset_id} is now {privacy}.")
+        }
+        AdminRequest::OfflinePeriod { .. } => println!(
+            "Maximum offline period of {} Devices: {} days",
+            s(r, "class"),
+            r["days"]
+        ),
         AdminRequest::Revoke { device_id, .. } => println!(
             "Device {device_id} revoked (revocation list version {}).",
             r.get("revocation_list_version")
@@ -251,6 +302,43 @@ fn main() -> ExitCode {
             },
         ),
         ["devices"] => admin(&dir, AdminRequest::Devices),
+        ["assets"] => admin(&dir, AdminRequest::Assets),
+        ["asset", verb, id] => {
+            let asset_id = id.to_string();
+            let req = match *verb {
+                "show" => AdminRequest::Asset { asset_id },
+                "trash" => AdminRequest::Trash { asset_id },
+                "restore" => AdminRequest::Restore { asset_id },
+                "delete-now" => AdminRequest::DeleteNow { asset_id },
+                "hide" => AdminRequest::Privacy {
+                    asset_id,
+                    privacy: "Hidden".into(),
+                },
+                "unhide" => AdminRequest::Privacy {
+                    asset_id,
+                    privacy: "Normal".into(),
+                },
+                _ => return usage(),
+            };
+            admin(&dir, req)
+        }
+        ["config", "offline-period", class] => admin(
+            &dir,
+            AdminRequest::OfflinePeriod {
+                class: class.to_string(),
+                days: None,
+            },
+        ),
+        ["config", "offline-period", class, days] => match days.parse::<i64>() {
+            Ok(d) if d > 0 => admin(
+                &dir,
+                AdminRequest::OfflinePeriod {
+                    class: class.to_string(),
+                    days: Some(d),
+                },
+            ),
+            _ => usage(),
+        },
         ["revoke", id, reason] => admin(
             &dir,
             AdminRequest::Revoke {

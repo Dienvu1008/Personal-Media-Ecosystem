@@ -531,6 +531,70 @@ impl Importer {
             metadata: status,
         })
     }
+    /// The Catalog writer and the store together, for the Device sync engine, which records offers
+    /// while it reads stored objects.
+    pub fn parts_mut(&mut self) -> (&mut CatalogWriter, &OriginalStore) {
+        (&mut self.catalog, &self.store)
+    }
+
+    /// Write access to the Catalog for the Hub's registry and sync records. The import pipeline
+    /// itself never goes through this.
+    pub fn catalog_mut(&mut self) -> &mut CatalogWriter {
+        &mut self.catalog
+    }
+
+    /// The Hub's ingest commit (phase-02-2-sync-proposal.md S7): a staged, verified file of a
+    /// Staged ingest operation goes through the same steps as an imported file (store by content
+    /// hash, metadata read in the sandboxed worker) and is committed as a new asset or as the
+    /// next revision of the operation's target asset, together with the operation outcome.
+    pub fn ingest_staged(
+        &mut self,
+        staged: &Path,
+        op: &pme_catalog::IngestRecord,
+        now: i64,
+    ) -> Result<RevisionCommitted> {
+        let invalid = |why: &'static str| Error::Catalog(pme_catalog::Error::Invalid(why));
+        let cls = classify::classify(Path::new(&op.original_name));
+        if cls.kind == Kind::NotMedia {
+            return Err(invalid("not a media file"));
+        }
+        let expected = ContentHash::parse(&op.content_hash)?;
+        let put = self.store.put_file(staged, Some(&expected))?;
+        if put.size != op.size {
+            return Err(invalid("the staged file has another size than the offer"));
+        }
+        if put.outcome == PutOutcome::AlreadyPresent
+            && self.store.verify(&put.hash)? != VerifyResult::Match
+        {
+            return Err(invalid("an object with these bytes exists but is damaged"));
+        }
+        let (meta, container_time) = self.extract_metadata(&cls, &put.hash);
+        let captured = match (container_time, &op.target_asset) {
+            (Some(unix), _) => Some((rfc3339_from_unix(unix as i64), TimeSource::Container)),
+            // An Original without container time gets the file time the Device reported.
+            (None, None) => Some((
+                rfc3339_from_unix(op.source_mtime_ns.div_euclid(1_000_000_000)),
+                TimeSource::FileTime,
+            )),
+            (None, Some(_)) => None,
+        };
+        let committed = self.catalog.commit_ingest(&pme_catalog::IngestCommit {
+            op_id: &op.op_id,
+            component: NewComponent {
+                content_hash: put.hash,
+                size: put.size,
+                role: cls.role,
+                original_name: op.original_name.clone(),
+            },
+            captured,
+            metadata: meta,
+            tier: self.options.tier,
+            replica_location: REPLICA_LOCATION,
+            now,
+        })?;
+        Ok(committed)
+    }
+
     /// Returns the metadata to record and, when the container supplied one, its creation time.
     fn extract_metadata(
         &self,

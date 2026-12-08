@@ -15,6 +15,8 @@ path = "src/bin/pme_hub.rs"
 pme_catalog = { path = "../pme_catalog" }
 pme_identity = { path = "../pme_identity" }
 pme_link = { path = "../pme_link" }
+pme_import = { path = "../pme_import" }
+pme_storage = { path = "../pme_storage" }
 rustls = { version = "0.23.48", default-features = false, features = ["std", "aws_lc_rs"] }
 tokio-rustls = { version = "0.26.6", default-features = false, features = ["aws_lc_rs"] }
 tokio = { version = "1.54.1", features = ["rt-multi-thread", "net", "time", "sync", "io-util", "macros"] }
