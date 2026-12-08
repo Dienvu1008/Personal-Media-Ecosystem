@@ -496,7 +496,7 @@ Task order follows the design's Phase 00 document production order and the appro
     - [x] 27.0.2b Linux sandbox product version (Landlock plus seccomp, E5 = B) and import pipeline on Linux; docs/12-roadmap/linux-sandbox-v1.md
     - [x] 27.0.3 Revision creation (26.B). docs/12-roadmap/revisions-v1.md
     - [x] 27.0.4 Flutter UI shell (26.A). Windows and Linux; docs/12-roadmap/ui-shell-v1.md
-  - [ ] 27.1 Hub and pairing (02-A1, 02-A6). Design and dependencies approved 2026-12-07 (docs/12-roadmap/phase-02-1-hub-pairing-proposal.md, Q1 to Q5). Implemented: docs/12-roadmap/hub-pairing-v1.md; gate pending
+  - [x] 27.1 Hub and pairing (02-A1, 02-A6). Gate passed 2026-12-08 (limitations HL-01 to HL-12 accepted). Design and dependencies approved 2026-12-07 (docs/12-roadmap/phase-02-1-hub-pairing-proposal.md, Q1 to Q5). Implemented: docs/12-roadmap/hub-pairing-v1.md
     - [x] 27.1.1 pme_identity: Ed25519 key, fingerprint, self-signed certificate, key storage (DPAPI, 0600 file)
     - [x] 27.1.2 Catalog schema 1.3: Device registry, pairing tokens, revocation list version
     - [x] 27.1.3 pme_hub and pme_link: pinned mutual TLS 1.3, pairing ceremony, access tokens, revocation, Hub command-line tool

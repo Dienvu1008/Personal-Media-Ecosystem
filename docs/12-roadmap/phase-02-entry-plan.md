@@ -63,7 +63,7 @@ Android comes last because no device or emulator is available yet and because ev
 
 ## 6. Status
 
-Decisions recorded (section 7). Increment 02.0 started.
+Decisions recorded (section 7). Increment 02.0 done. Increment 02.1 done, gate passed 2026-12-08 ([hub-pairing-v1.md](./hub-pairing-v1.md) section 11). Next: 02.2.
 
 ## 7. Reviewer decisions (2026-12-05)
 
