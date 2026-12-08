@@ -3,8 +3,8 @@
 | Field | Value |
 |---|---|
 | Title | Hub and pairing (Phase 02, increment 02.1) |
-| Status | Draft. Implemented; gate decision by the Reviewer pending |
-| Version | 0.1.0 |
+| Status | Approved. Gate 02.1 passed (Reviewer, 2026-12-08, section 11) |
+| Version | 0.2.0 |
 | Last updated | 2026-12-08 |
 | Linked requirements | [R15](../../.kiro/specs/personal-media-ecosystem/requirements.md) (15.2, 15.11), [R29](../../.kiro/specs/personal-media-ecosystem/requirements.md) (29.1), [R19](../../.kiro/specs/personal-media-ecosystem/requirements.md) (19.6, 19.11) |
 | Basis | [phase-02-1-hub-pairing-proposal.md](./phase-02-1-hub-pairing-proposal.md) (design N1 to N9, dependencies D1 to D8 and N-CI, Reviewer decisions Q1 to Q5 of 2026-12-07); [device-identity.md](../08-security/device-identity.md) sections 3 to 7; [node-trust.md](../08-security/node-trust.md) section 8.1 |
@@ -164,3 +164,11 @@ cargo-deny: advisories, bans, licences and sources pass for both lockfiles. Runn
 1. 02-A1 and 02-A6 pass on Windows and Linux; 17 of 17 weakening checks are caught.
 2. ADR-012 and ADR-026 stay `Proposed` with their provisional notes. Before 02.3 the Reviewer confirms the ADR-026 criteria and weights and the spike runs.
 3. The limitations HL-01 to HL-12 are accepted or turned into work.
+
+## 11. Reviewer decisions (2026-12-08)
+
+| # | Decision |
+|---|---|
+| G1 | Gate 02.1 passed: 02-A1 and 02-A6 accepted |
+| G2 | Limitations HL-01 to HL-12 accepted as stated |
+| G3 | The ADR-026 criteria and weights are confirmed, and the spike runs, at the start of 02.3 (before any K1 work). Until then aws-lc-rs stays the provisional TLS provider |
