@@ -511,6 +511,7 @@ Task order follows the design's Phase 00 document production order and the appro
     - [x] 27.2.5 App: send to Hub, per-asset state, Hide and Vault, conflict choices
     - [x] 27.2.6 Report, ADR-012 transport confirmed, gate
   - [ ] 27.3 K1, Interim_Backup and Protection_Receipt (02-A9 to 02-A12)
+    - [ ] 27.3.0 ADR-026 step 1 (criteria and weights, decided 2026-12-08) and step 2 (spike of K-A, K-B, K-C; docs/12-roadmap/phase-02-3-adr026-criteria.md), then the Reviewer selects
   - [ ] 27.4 Cleanup gate and Android Device (02-A4, 02-A7, RK-T01)## Notes
 
 - Tasks marked with `*` are optional document, schema or calculation checks and can be skipped for a faster first pass.
