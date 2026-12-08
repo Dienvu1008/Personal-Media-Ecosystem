@@ -3,8 +3,8 @@
 | Field | Value |
 |---|---|
 | Title | Increment 02.3 start: ADR-026 criteria, weights and spike plan |
-| Status | Draft. Proposal for the Reviewer; nothing in it is approved and no spike code exists |
-| Version | 0.1.0 |
+| Status | Approved. The Reviewer accepted QK1 to QK8 on 2026-12-08 (section 9); the spike started |
+| Version | 0.2.0 |
 | Last updated | 2026-12-08 |
 | Linked requirements | [R15](../../.kiro/specs/personal-media-ecosystem/requirements.md) (15.9, 15.10), [R18](../../.kiro/specs/personal-media-ecosystem/requirements.md) (18.1, 18.4, 18.6), [R19](../../.kiro/specs/personal-media-ecosystem/requirements.md) (19.5) |
 | Basis | [ADR-026](../11-decisions/ADR-026.md) section 4 steps 1 to 3, sections B.2, B.5 and B.7; Reviewer decision G3 of 02.1 ([hub-pairing-v1.md](./hub-pairing-v1.md) section 11); [key-management.md](../08-security/key-management.md) section 3.2; [phase-02-entry-plan.md](./phase-02-entry-plan.md) increment 02.3 |
@@ -126,3 +126,7 @@ The crates of section 4 are spike dependencies only; none enters the product bef
 2. Spike S1 to S9 for each candidate on Windows and Linux, Android build.
 3. Spike report with measured scores and a recommendation; the Reviewer selects.
 4. 02.3 proposal: K1, Interim_Backup with MinIO object lock (E6), Protection_Receipt, with its own questions.
+
+## 9. Reviewer decisions (2026-12-08)
+
+The Reviewer accepted every recommendation of section 7: the proposed weights of section 3 (QK1), the gates G-1 to G-4 (QK2), TLS removed from C9 and two libraries acceptable (QK3), candidates K-A, K-B and K-C (QK4), the spike crates of section 4 for the spike only (QK5), Android cross-compiled now and measured on the phone later, with the Argon2id cost parameters waiting for that measurement (QK6), both chunked constructions measured and the format decided after the spike (QK7), and FIPS not a requirement (QK8). ADR-026 records the effect on its Assumptions.

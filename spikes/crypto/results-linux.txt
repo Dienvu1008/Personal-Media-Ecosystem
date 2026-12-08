@@ -1,0 +1,95 @@
+gcc: gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test libsodium_secretstream_refuses_every_attack ... ok
+test stream_construction_refuses_every_attack ... ok
+test known_answer_tests ... ok
+test candidates_agree_with_each_other ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+target linux x86_64
+libsodium 1.0.22
+S2 | K-A RustCrypto | RFC 8439 ChaCha20-Poly1305 | pass
+S2 | K-A RustCrypto | GCM spec cases 13, 14 AES-256-GCM | pass
+S2 | K-A RustCrypto | RFC 5869 HKDF-SHA256 case 1 | pass
+S2 | K-A RustCrypto | RFC 8032 Ed25519 test 1 | pass
+S2 | K-A RustCrypto | RFC 7748 X25519 5.2 | pass
+S2 | K-A RustCrypto | RFC 9106 5.3 Argon2id | pass
+S2 | K-A RustCrypto | tag check AES-256-GCM | pass
+S2 | K-A RustCrypto | tag check ChaCha20-Poly1305 | pass
+S2 | K-A RustCrypto | tag check XChaCha20-Poly1305 | pass
+S2 | K-B libsodium | RFC 8439 ChaCha20-Poly1305 | pass
+S2 | K-B libsodium | GCM spec cases 13, 14 AES-256-GCM | pass
+S2 | K-B libsodium | RFC 5869 HKDF-SHA256 case 1 | pass
+S2 | K-B libsodium | RFC 8032 Ed25519 test 1 | pass
+S2 | K-B libsodium | RFC 7748 X25519 5.2 | pass
+S2 | K-B libsodium | RFC 9106 5.3 Argon2id | unsupported: crypto_pwhash has one lane only
+S2 | K-B libsodium | tag check AES-256-GCM | pass
+S2 | K-B libsodium | tag check ChaCha20-Poly1305 | pass
+S2 | K-B libsodium | tag check XChaCha20-Poly1305 | pass
+S2 | K-C aws-lc-rs | RFC 8439 ChaCha20-Poly1305 | pass
+S2 | K-C aws-lc-rs | GCM spec cases 13, 14 AES-256-GCM | pass
+S2 | K-C aws-lc-rs | RFC 5869 HKDF-SHA256 case 1 | pass
+S2 | K-C aws-lc-rs | RFC 8032 Ed25519 test 1 | pass
+S2 | K-C aws-lc-rs | RFC 7748 X25519 5.2 | pass
+S2 | K-C aws-lc-rs | RFC 9106 5.3 Argon2id | pass
+S2 | K-C aws-lc-rs | tag check AES-256-GCM | pass
+S2 | K-C aws-lc-rs | tag check ChaCha20-Poly1305 | pass
+S2 | K-C aws-lc-rs | tag check XChaCha20-Poly1305 | unsupported: no XChaCha20-Poly1305 in aws-lc-rs aead
+S2 | K-A RustCrypto | Argon2id 64 MiB, 3 passes, 1 lane | 94c86f541abdb3d9aabfea59aa03963549483e9c0b1a79336e76b54cee6c917e
+S2 | K-B libsodium | Argon2id 64 MiB, 3 passes, 1 lane | 94c86f541abdb3d9aabfea59aa03963549483e9c0b1a79336e76b54cee6c917e
+S2 | K-C aws-lc-rs | Argon2id 64 MiB, 3 passes, 1 lane | 94c86f541abdb3d9aabfea59aa03963549483e9c0b1a79336e76b54cee6c917e
+S3 | K-A RustCrypto | STREAM on AES-256-GCM | pass | truncation refused, removal refused, reordering refused, duplication refused, modification refused, other header refused
+S3 | K-A RustCrypto | STREAM on ChaCha20-Poly1305 | pass | truncation refused, removal refused, reordering refused, duplication refused, modification refused, other header refused
+S3 | K-A RustCrypto | STREAM on XChaCha20-Poly1305 | pass | truncation refused, removal refused, reordering refused, duplication refused, modification refused, other header refused
+S3 | K-B libsodium | STREAM on AES-256-GCM | pass | truncation refused, removal refused, reordering refused, duplication refused, modification refused, other header refused
+S3 | K-B libsodium | STREAM on ChaCha20-Poly1305 | pass | truncation refused, removal refused, reordering refused, duplication refused, modification refused, other header refused
+S3 | K-B libsodium | STREAM on XChaCha20-Poly1305 | pass | truncation refused, removal refused, reordering refused, duplication refused, modification refused, other header refused
+S3 | K-C aws-lc-rs | STREAM on AES-256-GCM | pass | truncation refused, removal refused, reordering refused, duplication refused, modification refused, other header refused
+S3 | K-C aws-lc-rs | STREAM on ChaCha20-Poly1305 | pass | truncation refused, removal refused, reordering refused, duplication refused, modification refused, other header refused
+S3 | K-C aws-lc-rs | STREAM on XChaCha20-Poly1305 | Unsupported("no XChaCha20-Poly1305 in aws-lc-rs aead")
+S3 | K-B libsodium | secretstream | pass | truncation refused, removal refused, reordering refused, duplication refused, modification refused
+S4 | K-A RustCrypto | Argon2id 64 MiB, 3 passes, 1 lane(s) | 113 ms
+S4 | K-A RustCrypto | Argon2id 64 MiB, 3 passes, 4 lane(s) | 115 ms
+S4 | K-A RustCrypto | Argon2id 256 MiB, 3 passes, 1 lane(s) | 532 ms
+S4 | K-A RustCrypto | Argon2id 256 MiB, 3 passes, 4 lane(s) | 510 ms
+S4 | K-B libsodium | Argon2id 64 MiB, 3 passes, 1 lane(s) | 80 ms
+S4 | K-B libsodium | Argon2id 64 MiB, 3 passes, 4 lane(s) | Unsupported("crypto_pwhash has one lane only")
+S4 | K-B libsodium | Argon2id 256 MiB, 3 passes, 1 lane(s) | 351 ms
+S4 | K-B libsodium | Argon2id 256 MiB, 3 passes, 4 lane(s) | Unsupported("crypto_pwhash has one lane only")
+S4 | K-C aws-lc-rs | Argon2id 64 MiB, 3 passes, 1 lane(s) | 136 ms
+S4 | K-C aws-lc-rs | Argon2id 64 MiB, 3 passes, 4 lane(s) | 129 ms
+S4 | K-C aws-lc-rs | Argon2id 256 MiB, 3 passes, 1 lane(s) | 527 ms
+S4 | K-C aws-lc-rs | Argon2id 256 MiB, 3 passes, 4 lane(s) | 498 ms
+S5 | K-A RustCrypto | AES-256-GCM seal 1 GiB | 2958 MiB/s
+S5 | K-A RustCrypto | ChaCha20-Poly1305 seal 1 GiB | 1415 MiB/s
+S5 | K-A RustCrypto | XChaCha20-Poly1305 seal 1 GiB | 1458 MiB/s
+S5 | K-A RustCrypto | Ed25519 sign, verify; X25519 | 40828/s, 29820/s; 29293/s
+S5 | K-B libsodium | AES-256-GCM seal 1 GiB | 5095 MiB/s
+S5 | K-B libsodium | ChaCha20-Poly1305 seal 1 GiB | 1485 MiB/s
+S5 | K-B libsodium | XChaCha20-Poly1305 seal 1 GiB | 1564 MiB/s
+S5 | K-B libsodium | Ed25519 sign, verify; X25519 | 40693/s, 26472/s; 32357/s
+S5 | K-C aws-lc-rs | AES-256-GCM seal 1 GiB | 4436 MiB/s
+S5 | K-C aws-lc-rs | ChaCha20-Poly1305 seal 1 GiB | 2140 MiB/s
+S5 | K-C aws-lc-rs | XChaCha20-Poly1305 | unsupported
+S5 | K-C aws-lc-rs | Ed25519 sign, verify; X25519 | 74336/s, 32332/s; 38678/s
+S7 | K-A RustCrypto | ChaCha20-Poly1305 open with a wrong tag | |t| = 0.49 over 190000 samples
+S7 | K-A RustCrypto | AES-256-GCM open with a wrong tag | |t| = 0.73 over 189999 samples
+S7 | K-A RustCrypto | X25519 with a fixed or a random scalar | |t| = 0.05 over 47499 samples
+S7 | K-A RustCrypto | Ed25519 sign with a fixed or a random key | |t| = 0.76 over 47499 samples
+S7 | K-B libsodium | ChaCha20-Poly1305 open with a wrong tag | |t| = 0.01 over 189999 samples
+S7 | K-B libsodium | AES-256-GCM open with a wrong tag | |t| = 0.09 over 189999 samples
+S7 | K-B libsodium | X25519 with a fixed or a random scalar | |t| = 0.45 over 47499 samples
+S7 | K-B libsodium | Ed25519 sign with a fixed or a random key | |t| = 0.40 over 47499 samples
+S7 | K-C aws-lc-rs | ChaCha20-Poly1305 open with a wrong tag | |t| = 0.79 over 189999 samples
+S7 | K-C aws-lc-rs | AES-256-GCM open with a wrong tag | |t| = 2.16 over 189999 samples
+S7 | K-C aws-lc-rs | X25519 with a fixed or a random scalar | |t| = 0.57 over 47499 samples
+S7 | K-C aws-lc-rs | Ed25519 sign with a fixed or a random key | |t| = 0.82 over 47499 samples
+sodium 615272 bytes, +312 KiB
+awslc 2946480 bytes, +2589 KiB
+
+S6 sizes, release, stripped, LTO: baseline 295152 bytes; rustcrypto +242 KiB; sodium +312 KiB; awslc +2,589 KiB
