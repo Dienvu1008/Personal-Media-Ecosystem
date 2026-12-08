@@ -160,6 +160,28 @@ jobs:
       - name: Launch latency
         run: cargo test --release --test is launch_latency -- --ignored --nocapture
 
+  # ADR-026 step 2 spike (phase-02-3-adr026-criteria.md): known-answer and STREAM tests of the
+  # three candidates on both desktop platforms. Measurements are run by hand (results-*.txt).
+  crypto-spike:
+    name: Crypto spike K-A, K-B, K-C (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: spikes/crypto
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - name: Lint
+        run: cargo clippy --all-targets --locked -- -D warnings
+      - name: Known-answer and STREAM tests
+        run: cargo test --release --locked
+
   # Flutter UI shell (ui-shell-v1.md U9). The SDK is cloned from the official repository at the
   # pinned tag; no third-party action.
   app-windows:
