@@ -639,3 +639,57 @@ fn a_revoked_device_cannot_send() {
     assert!(matches!(dev.sync(), Err(LinkError::Revoked)));
     assert_eq!(env.hub_count(), (0, 0));
 }
+
+/// The Hub stopped after the Ingest_Receipt and before the commit: the next offer commits once.
+#[test]
+fn an_operation_left_staged_is_committed_on_the_next_offer() {
+    let mut env = Env::new();
+    let dev = env.device("laptop");
+    let fp = dev.state.own_fingerprint().unwrap().unwrap().to_hex();
+    let device_id = env
+        .hub()
+        .read(|c| c.device_by_fingerprint(&fp).unwrap().unwrap().device_id);
+    let bytes = jpeg(4, 3000);
+    let o = offer_for(&"b7".repeat(16), &bytes, None);
+    let addr = env.addr();
+    env.running = None;
+    env.hub = None;
+    {
+        // What the Hub had recorded when it stopped: the receipt, no commit.
+        let mut w =
+            pme_catalog::CatalogWriter::open(&env.dir.join("hub").join("catalog.db")).unwrap();
+        w.record_ingest_offer(&pme_catalog::NewIngestOffer {
+            op_id: &o.op_id,
+            device_id: &device_id,
+            target_asset: None,
+            content_hash: &o.content_hash,
+            size: o.size,
+            chunk_size: o.chunk_size,
+            chunk_hashes: &o.chunk_hashes,
+            original_name: &o.original_name,
+            source_mtime_ns: o.source_mtime_ns,
+            privacy: Privacy::Normal,
+            now: T0,
+        })
+        .unwrap();
+        w.mark_chunk_received(&o.op_id, 0).unwrap();
+        w.stage_ingest(&o.op_id, "receipt-before-stop", T0).unwrap();
+        std::fs::write(
+            env.dir
+                .join("hub")
+                .join("ingest-staging")
+                .join(format!("{}.part", o.op_id)),
+            &bytes,
+        )
+        .unwrap();
+    }
+    env.start(&addr);
+    assert_eq!(env.hub_count(), (0, 0));
+    let mut s = dev.session();
+    let st = s.call(|c, t| c.offer(t, &o)).unwrap();
+    assert_eq!(st.state, "Committed");
+    assert_eq!(st.receipt.unwrap().receipt_id, "receipt-before-stop");
+    let again = s.call(|c, t| c.offer(t, &o)).unwrap();
+    assert_eq!(again.hub_revision_id, st.hub_revision_id);
+    assert_eq!(env.hub_count(), (1, 1));
+}

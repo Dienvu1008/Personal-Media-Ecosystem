@@ -337,6 +337,10 @@ impl Inner {
         if rec.state == IngestState::Receiving && rec.missing().is_empty() {
             return json(200, &status_of(&self.finish(&rec)));
         }
+        // Staged but not committed (for example the Hub stopped in between): commit now.
+        if rec.state == IngestState::Staged {
+            return json(200, &status_of(&self.commit_staged(&rec)));
+        }
         json(200, &status_of(&rec))
     }
 
@@ -384,6 +388,9 @@ impl Inner {
                 }
             }
         };
+        if rec.state == IngestState::Staged {
+            return json(200, &status_of(&self.commit_staged(&rec)));
+        }
         if rec.state != IngestState::Receiving {
             // A retried chunk of a finished operation gets the recorded outcome (INV-006).
             return json(200, &status_of(&rec));
@@ -515,22 +522,36 @@ impl Inner {
                 return reread(self);
             }
         };
-        // The commit gate (S7). The library re-checks the bytes while storing them.
-        match st.library.ingest_staged(&path, &staged, now) {
+        drop(st);
+        self.commit_staged(&staged)
+    }
+
+    /// The commit gate (S7) for a Staged operation. The library re-checks the bytes while it
+    /// stores them. On refusal nothing is created and the staged file is kept (device-sync 4.2).
+    fn commit_staged(&self, staged: &IngestRecord) -> IngestRecord {
+        let path = self.staged_path(&staged.op_id);
+        let now = self.clock.now();
+        let mut st = self.lock();
+        match st.library.ingest_staged(&path, staged, now) {
             Ok(_) => {
                 drop(st);
                 let _ = std::fs::remove_file(&path);
             }
             Err(e) => {
-                // Nothing was created; the staged file is kept for investigation (device-sync 4.2).
                 let _ = st
                     .library
                     .catalog_mut()
-                    .reject_ingest(&rec.op_id, &e.to_string());
+                    .reject_ingest(&staged.op_id, &e.to_string());
                 drop(st);
             }
         }
-        reread(self)
+        self.lock()
+            .library
+            .catalog()
+            .ingest_operation(&staged.op_id)
+            .ok()
+            .flatten()
+            .unwrap_or_else(|| staged.clone())
     }
 }
 
