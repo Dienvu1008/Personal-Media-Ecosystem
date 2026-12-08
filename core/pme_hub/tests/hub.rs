@@ -535,6 +535,26 @@ fn a_client_without_a_certificate_is_refused_at_the_handshake_and_audited() {
     );
 }
 
+#[cfg(unix)]
+#[test]
+fn the_hub_refuses_a_data_folder_other_users_can_open() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = std::env::temp_dir().join(format!("pme-hub-open-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let clock = Arc::new(ManualClock::new(T0));
+    match Hub::open(&dir, clock.clone(), HubOptions::default()) {
+        Err(pme_hub::HubError::FolderTooOpen { mode: 0o755 }) => {}
+        Err(e) => panic!("{e}"),
+        Ok(_) => panic!("a 0755 folder was accepted"),
+    }
+    assert!(!dir.join("identity.key").exists(), "nothing written");
+    std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700)).unwrap();
+    assert!(Hub::open(&dir, clock, HubOptions::default()).is_ok());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 #[test]
 fn administration_requests_drive_the_same_operations() {
     use pme_hub::AdminRequest;
