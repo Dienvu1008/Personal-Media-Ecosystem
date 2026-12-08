@@ -1,0 +1,32 @@
+[package]
+name = "pme_hub"
+version = "0.1.0"
+description = "The Hub (increment 02.1): Device registry decisions, pairing, sessions, revocation, the TLS server and the local administration interface."
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "pme_hub"
+path = "src/bin/pme_hub.rs"
+
+[dependencies]
+pme_catalog = { path = "../pme_catalog" }
+pme_identity = { path = "../pme_identity" }
+pme_link = { path = "../pme_link" }
+rustls = { version = "0.23.48", default-features = false, features = ["std", "aws_lc_rs"] }
+tokio-rustls = { version = "0.26.6", default-features = false, features = ["aws_lc_rs"] }
+tokio = { version = "1.54.1", features = ["rt-multi-thread", "net", "time", "sync", "io-util", "macros"] }
+hyper = { version = "1.13.1", features = ["http1", "server"] }
+hyper-util = { version = "0.1.21", features = ["tokio"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.11.3"
+getrandom = "0.4"
+
+[dev-dependencies]
+rusqlite = { version = "0.43.0", features = ["bundled"] }
+
+[lints]
+workspace = true
