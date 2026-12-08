@@ -1,0 +1,47 @@
+# Dependency checks (N-CI, Reviewer decision Q1, 2026-12-07). Run by CI on every push and PR for
+# the core workspace and the app binding. cargo-deny finds this file by searching upward from each
+# manifest, so both use it.
+
+[graph]
+all-features = false
+
+[advisories]
+# Every RustSec advisory that applies to a dependency fails the check, including unmaintained and
+# unsound notices. An exception needs a written reason here.
+version = 2
+yanked = "deny"
+ignore = []
+
+[licenses]
+version = 2
+# Permissive licences only. The project licence is not decided yet (A-ADR26-03); this list keeps
+# every option open.
+allow = [
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "BSL-1.0",
+  "CDLA-Permissive-2.0",
+  "ISC",
+  "MIT",
+  "OpenSSL",
+  "Unicode-3.0",
+  "Unicode-DFS-2016",
+  "Zlib",
+]
+confidence-threshold = 0.9
+
+[licenses.private]
+# The workspace crates are UNLICENSED and unpublished.
+ignore = true
+
+[bans]
+multiple-versions = "allow"
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

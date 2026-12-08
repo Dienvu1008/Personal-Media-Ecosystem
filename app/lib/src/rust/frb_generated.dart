@@ -3,6 +3,7 @@
 
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
+import 'api/hub.dart';
 import 'api/library.dart';
 
 import 'dart:async';
@@ -11,6 +12,7 @@ import 'dart:convert';
 import 'frb_generated.dart';
 import 'frb_generated.io.dart'
     if (dart.library.js_interop) 'frb_generated.web.dart';
+import 'hub.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
@@ -71,7 +73,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 2077359233;
+  int get rustContentHash => -1302656607;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -88,7 +90,21 @@ abstract class RustLibApi extends BaseApi {
     required String file,
   });
 
+  Future<HubStatus> crateApiHubBeginPairing({
+    required String address,
+    required String code,
+    required String name,
+  });
+
+  Future<void> crateApiHubCancelPairing();
+
+  Future<HubStatus> crateApiHubCheckHubConnection();
+
   Future<void> crateApiLibraryCloseLibrary();
+
+  String crateApiHubDefaultDeviceName();
+
+  Future<HubStatus> crateApiHubHubStatus();
 
   Stream<ImportProgress> crateApiLibraryImportFolder({required String folder});
 
@@ -100,6 +116,8 @@ abstract class RustLibApi extends BaseApi {
     required String dir,
     String? worker,
   });
+
+  Future<HubStatus> crateApiHubPollPairing();
 
   Future<PostureInfo> crateApiLibraryPosture();
 
@@ -156,6 +174,96 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
+  Future<HubStatus> crateApiHubBeginPairing({
+    required String address,
+    required String code,
+    required String name,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(address, serializer);
+          sse_encode_String(code, serializer);
+          sse_encode_String(name, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 2,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_hub_status,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiHubBeginPairingConstMeta,
+        argValues: [address, code, name],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiHubBeginPairingConstMeta => const TaskConstMeta(
+    debugName: "begin_pairing",
+    argNames: ["address", "code", "name"],
+  );
+
+  @override
+  Future<void> crateApiHubCancelPairing() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 3,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiHubCancelPairingConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiHubCancelPairingConstMeta =>
+      const TaskConstMeta(debugName: "cancel_pairing", argNames: []);
+
+  @override
+  Future<HubStatus> crateApiHubCheckHubConnection() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 4,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_hub_status,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiHubCheckHubConnectionConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiHubCheckHubConnectionConstMeta =>
+      const TaskConstMeta(debugName: "check_hub_connection", argNames: []);
+
+  @override
   Future<void> crateApiLibraryCloseLibrary() {
     return handler.executeNormal(
       NormalTask(
@@ -164,7 +272,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 2,
+            funcId: 5,
             port: port_,
           );
         },
@@ -183,6 +291,55 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "close_library", argNames: []);
 
   @override
+  String crateApiHubDefaultDeviceName() {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 6)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiHubDefaultDeviceNameConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiHubDefaultDeviceNameConstMeta =>
+      const TaskConstMeta(debugName: "default_device_name", argNames: []);
+
+  @override
+  Future<HubStatus> crateApiHubHubStatus() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 7,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_hub_status,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiHubHubStatusConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiHubHubStatusConstMeta =>
+      const TaskConstMeta(debugName: "hub_status", argNames: []);
+
+  @override
   Stream<ImportProgress> crateApiLibraryImportFolder({required String folder}) {
     final sink = RustStreamSink<ImportProgress>();
     unawaited(
@@ -195,7 +352,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 3,
+              funcId: 8,
               port: port_,
             );
           },
@@ -227,7 +384,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 4,
+            funcId: 9,
             port: port_,
           );
         },
@@ -251,7 +408,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 5)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 10)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_opt_String,
@@ -281,7 +438,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 6,
+            funcId: 11,
             port: port_,
           );
         },
@@ -302,6 +459,33 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
+  Future<HubStatus> crateApiHubPollPairing() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 12,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_hub_status,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiHubPollPairingConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiHubPollPairingConstMeta =>
+      const TaskConstMeta(debugName: "poll_pairing", argNames: []);
+
+  @override
   Future<PostureInfo> crateApiLibraryPosture() {
     return handler.executeNormal(
       NormalTask(
@@ -310,7 +494,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 7,
+            funcId: 13,
             port: port_,
           );
         },
@@ -340,7 +524,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 8,
+            funcId: 14,
             port: port_,
           );
         },
@@ -372,7 +556,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 9,
+            funcId: 15,
             port: port_,
           );
         },
@@ -437,6 +621,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return FailedFile(
       fileName: dco_decode_String(arr[0]),
       reason: dco_decode_String(arr[1]),
+    );
+  }
+
+  @protected
+  HubStatus dco_decode_hub_status(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    return HubStatus(
+      state: dco_decode_String(arr[0]),
+      hubAddress: dco_decode_opt_String(arr[1]),
+      hubFingerprint: dco_decode_opt_String(arr[2]),
+      deviceFingerprint: dco_decode_opt_String(arr[3]),
+      deviceId: dco_decode_opt_String(arr[4]),
+      confirmBy: dco_decode_opt_box_autoadd_i_64(arr[5]),
+      message: dco_decode_opt_String(arr[6]),
     );
   }
 
@@ -701,6 +902,27 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_fileName = sse_decode_String(deserializer);
     var var_reason = sse_decode_String(deserializer);
     return FailedFile(fileName: var_fileName, reason: var_reason);
+  }
+
+  @protected
+  HubStatus sse_decode_hub_status(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_state = sse_decode_String(deserializer);
+    var var_hubAddress = sse_decode_opt_String(deserializer);
+    var var_hubFingerprint = sse_decode_opt_String(deserializer);
+    var var_deviceFingerprint = sse_decode_opt_String(deserializer);
+    var var_deviceId = sse_decode_opt_String(deserializer);
+    var var_confirmBy = sse_decode_opt_box_autoadd_i_64(deserializer);
+    var var_message = sse_decode_opt_String(deserializer);
+    return HubStatus(
+      state: var_state,
+      hubAddress: var_hubAddress,
+      hubFingerprint: var_hubFingerprint,
+      deviceFingerprint: var_deviceFingerprint,
+      deviceId: var_deviceId,
+      confirmBy: var_confirmBy,
+      message: var_message,
+    );
   }
 
   @protected
@@ -1057,6 +1279,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.fileName, serializer);
     sse_encode_String(self.reason, serializer);
+  }
+
+  @protected
+  void sse_encode_hub_status(HubStatus self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.state, serializer);
+    sse_encode_opt_String(self.hubAddress, serializer);
+    sse_encode_opt_String(self.hubFingerprint, serializer);
+    sse_encode_opt_String(self.deviceFingerprint, serializer);
+    sse_encode_opt_String(self.deviceId, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.confirmBy, serializer);
+    sse_encode_opt_String(self.message, serializer);
   }
 
   @protected

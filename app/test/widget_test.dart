@@ -2,6 +2,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pme_app/src/app.dart';
+import 'package:pme_app/src/hub_api.dart';
+import 'package:pme_app/src/hub_view.dart';
 import 'package:pme_app/src/library_api.dart';
 
 TimelineItem item(int i, {int revisions = 1}) => TimelineItem(
@@ -137,10 +139,72 @@ Future<void> openLibrary(
   FakeApi api,
   FakeDialogs d,
 ) async {
-  await tester.pumpWidget(PmeApp(api: api, dialogs: d));
+  await tester.pumpWidget(PmeApp(api: api, dialogs: d, hub: FakeHub()));
   expect(find.text('No library is open'), findsOneWidget);
   await tester.tap(find.byKey(const Key('open-library')));
   await tester.pumpAndSettle();
+}
+
+const devFp = 'a1b2 c3d4 e5f6 0718 293a 4b5c 6d7e 8f90';
+const hubFp = '0011 2233 4455 6677 8899 aabb ccdd eeff';
+
+HubStatus hubState(String state, {String? message}) => HubStatus(
+  state: state,
+  hubAddress: state == 'unpaired' ? null : '192.0.2.5:7443',
+  hubFingerprint: state == 'unpaired' ? null : hubFp,
+  deviceFingerprint: state == 'unpaired' ? null : devFp,
+  deviceId: state == 'unpaired' ? null : 'dev1',
+  confirmBy: state == 'pending' ? 1800000900 : null,
+  message: message,
+);
+
+class FakeHub implements HubApi {
+  HubStatus current = hubState('unpaired');
+  final begun = <String>[];
+  int polls = 0;
+  int confirmAfterPolls = 2;
+  Object? failBegin;
+  HubStatus? onCheck;
+
+  @override
+  Future<HubStatus> status() async => current;
+
+  @override
+  String defaultDeviceName() => 'Test PC';
+
+  @override
+  Future<HubStatus> beginPairing(
+    String address,
+    String code,
+    String name,
+  ) async {
+    if (failBegin != null) throw failBegin!;
+    begun.add('$address|$code|$name');
+    return current = hubState('pending');
+  }
+
+  @override
+  Future<HubStatus> pollPairing() async {
+    polls++;
+    if (polls >= confirmAfterPolls) current = hubState('paired');
+    return current;
+  }
+
+  @override
+  Future<void> cancelPairing() async => current = hubState('unpaired');
+
+  @override
+  Future<HubStatus> checkConnection() async =>
+      current = onCheck ?? hubState('paired', message: 'Connected.');
+}
+
+Future<FakeHub> openHub(WidgetTester tester, FakeHub hub) async {
+  await tester.pumpWidget(
+    PmeApp(api: FakeApi(), dialogs: FakeDialogs(), hub: hub),
+  );
+  await tester.tap(find.byKey(const Key('open-hub')));
+  await tester.pumpAndSettle();
+  return hub;
 }
 
 void main() {
@@ -231,5 +295,77 @@ void main() {
     expect(formatBytes(512), '512 B');
     expect(formatBytes(2048), '2.0 KB');
     expect(formatBytes(5 * 1024 * 1024), '5.0 MB');
+  });
+
+  testWidgets('pairing shows both fingerprints, waits, then shows paired', (
+    tester,
+  ) async {
+    final hub = await openHub(tester, FakeHub());
+    expect(find.text('Pair with a Hub'), findsWidgets);
+    await tester.enterText(
+      find.byKey(const Key('hub-address')),
+      '192.0.2.5:7443',
+    );
+    await tester.enterText(find.byKey(const Key('hub-code')), 'abcd-efgh');
+    await tester.tap(find.byKey(const Key('hub-pair')));
+    await tester.pump();
+    await tester.pump();
+    expect(hub.begun, ['192.0.2.5:7443|abcd-efgh|Test PC']);
+    expect(find.byKey(const Key('hub-waiting')), findsOneWidget);
+    expect(find.text(devFp), findsOneWidget);
+    expect(find.text(hubFp), findsOneWidget);
+    expect(find.textContaining('pme_hub pair confirm dev1'), findsOneWidget);
+    // Polls every 2 seconds until the Hub confirms.
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump();
+    expect(hub.polls, 1);
+    expect(find.byKey(const Key('hub-waiting')), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump();
+    expect(hub.polls, 2);
+    expect(find.byKey(const Key('hub-paired')), findsOneWidget);
+    // No more polling once paired.
+    await tester.pump(const Duration(seconds: 10));
+    expect(hub.polls, 2);
+  });
+
+  testWidgets('a wrong Hub or code is reported and nothing is paired', (
+    tester,
+  ) async {
+    final hub = FakeHub()
+      ..failBegin =
+          'this is not the Hub you meant: its key does not match the pairing code';
+    await openHub(tester, hub);
+    await tester.enterText(find.byKey(const Key('hub-address')), 'x:1');
+    await tester.tap(find.byKey(const Key('hub-pair')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('not the Hub you meant'), findsOneWidget);
+    expect(find.byKey(const Key('hub-pair')), findsOneWidget);
+  });
+
+  testWidgets('a revoked device returns to the pairing form with the reason', (
+    tester,
+  ) async {
+    final hub = FakeHub()
+      ..current = hubState('paired')
+      ..onCheck = hubState(
+        'unpaired',
+        message: 'This device was revoked at the Hub.',
+      );
+    await openHub(tester, hub);
+    expect(find.byKey(const Key('hub-paired')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('hub-check')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('revoked at the Hub'), findsOneWidget);
+    expect(find.byKey(const Key('hub-pair')), findsOneWidget);
+  });
+
+  testWidgets('the Hub tab is in the navigation of an open library', (
+    tester,
+  ) async {
+    await openLibrary(tester, FakeApi(), FakeDialogs());
+    await tester.tap(find.text('Hub'));
+    await tester.pumpAndSettle();
+    expect(find.byType(HubView), findsOneWidget);
   });
 }

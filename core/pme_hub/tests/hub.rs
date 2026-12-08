@@ -228,6 +228,8 @@ fn a01_unpaired_device_is_refused_three_times_with_three_audit_entries() {
             "{}",
             r.detail
         );
+        // Refused right after the handshake, before any request was read.
+        assert!(r.detail.contains("\"request\":\"connect\""), "{}", r.detail);
     }
     assert!(env.hub().devices().unwrap().is_empty());
 }
@@ -525,6 +527,12 @@ fn a_client_without_a_certificate_is_refused_at_the_handshake_and_audited() {
     assert_eq!(refused.len(), 1);
     assert_eq!(refused[0].subject, "none");
     assert!(refused[0].detail.contains("\"request\":\"handshake\""));
+    // TLS itself refused it (mandatory client authentication), not the check after the handshake.
+    assert!(
+        !refused[0].detail.contains("no-client-certificate"),
+        "{}",
+        refused[0].detail
+    );
 }
 
 #[test]

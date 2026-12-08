@@ -174,7 +174,7 @@ pub mod socket {
             // The registry work is short and synchronous; it runs off the async threads.
             Ok(req) => tokio::task::spawn_blocking(move || hub.admin(&req, &actor))
                 .await
-                .unwrap_or_else(|e| err(e)),
+                .unwrap_or_else(err),
             Err(e) => err(format!("bad request: {e}")),
         };
         let mut out = serde_json::to_vec(&resp).unwrap_or_default();

@@ -111,6 +111,31 @@ jobs:
       - name: Tests
         run: cargo test --workspace --locked
 
+  # N-CI (Reviewer decision Q1, 2026-12-07): licences, RustSec advisories, yanked crates and
+  # sources for the core workspace and the app binding. cargo-deny is a pinned release binary whose
+  # SHA-256 is checked before it runs; the rules are in deny.toml at the repository root.
+  dependency-check:
+    name: Dependency check (cargo-deny)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - name: cargo-deny 0.22.3
+        run: |
+          f=cargo-deny-0.22.3-x86_64-unknown-linux-musl
+          curl -sSfL -o "$RUNNER_TEMP/$f.tar.gz" "https://github.com/EmbarkStudios/cargo-deny/releases/download/0.22.3/$f.tar.gz"
+          echo "f035cdae94653ba549241b4ef9e442b35649e9f7f5c1ee462381571763a9ff8c  $RUNNER_TEMP/$f.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$f.tar.gz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/$f" >> "$GITHUB_PATH"
+      - name: Core workspace
+        working-directory: core
+        run: cargo deny --version && cargo deny check
+      - name: App binding
+        working-directory: app/rust
+        run: cargo deny check
+
   linux-isolation-spike:
     name: Linux isolation spike (bubblewrap, Landlock plus seccomp)
     runs-on: ubuntu-latest

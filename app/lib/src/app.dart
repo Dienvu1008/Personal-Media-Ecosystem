@@ -1,20 +1,28 @@
 // The UI shell (decision U6). StatefulWidgets and Future/StreamBuilder only (U7).
 import 'package:flutter/material.dart';
 
+import 'hub_api.dart';
+import 'hub_view.dart';
 import 'library_api.dart';
 
 class PmeApp extends StatelessWidget {
-  const PmeApp({super.key, required this.api, required this.dialogs});
+  const PmeApp({
+    super.key,
+    required this.api,
+    required this.dialogs,
+    required this.hub,
+  });
 
   final LibraryApi api;
   final Dialogs dialogs;
+  final HubApi hub;
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Personal Media',
       theme: ThemeData(useMaterial3: true, colorSchemeSeed: Colors.teal),
-      home: HomePage(api: api, dialogs: dialogs),
+      home: HomePage(api: api, dialogs: dialogs, hub: hub),
     );
   }
 }
@@ -31,10 +39,16 @@ String formatBytes(int bytes) {
 }
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key, required this.api, required this.dialogs});
+  const HomePage({
+    super.key,
+    required this.api,
+    required this.dialogs,
+    required this.hub,
+  });
 
   final LibraryApi api;
   final Dialogs dialogs;
+  final HubApi hub;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -81,6 +95,20 @@ class _HomePageState extends State<HomePage> {
                 icon: const Icon(Icons.folder_open),
                 label: const Text('Open or create a library'),
               ),
+              const SizedBox(height: 8),
+              TextButton.icon(
+                key: const Key('open-hub'),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => Scaffold(
+                      appBar: AppBar(title: const Text('Hub')),
+                      body: HubView(hub: widget.hub),
+                    ),
+                  ),
+                ),
+                icon: const Icon(Icons.link),
+                label: const Text('Pair with a Hub'),
+              ),
               if (_error != null) ...[
                 const SizedBox(height: 16),
                 Text(_error!, style: const TextStyle(color: Colors.red)),
@@ -102,6 +130,7 @@ class _HomePageState extends State<HomePage> {
         onFinished: () => setState(() => _generation++),
       ),
       PostureView(key: ValueKey('posture-$_generation'), api: widget.api),
+      HubView(hub: widget.hub),
     ];
     return Scaffold(
       appBar: AppBar(
@@ -132,6 +161,10 @@ class _HomePageState extends State<HomePage> {
               NavigationRailDestination(
                 icon: Icon(Icons.shield_outlined),
                 label: Text('Protection'),
+              ),
+              NavigationRailDestination(
+                icon: Icon(Icons.link),
+                label: Text('Hub'),
               ),
             ],
           ),
