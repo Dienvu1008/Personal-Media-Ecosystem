@@ -3,8 +3,8 @@
 | Field | Value |
 |---|---|
 | Title | ADR-026 spike report: K-A RustCrypto, K-B libsodium, K-C aws-lc-rs |
-| Status | Draft. Spike done; the selection (ADR-026 step 3) is the Reviewer's |
-| Version | 0.1.0 |
+| Status | Approved. The Reviewer selected on 2026-12-08 (section 6) |
+| Version | 0.2.0 |
 | Last updated | 2026-12-08 |
 | Linked requirements | [R15](../../.kiro/specs/personal-media-ecosystem/requirements.md) (15.9, 15.10), [R18](../../.kiro/specs/personal-media-ecosystem/requirements.md) (18.1, 18.4, 18.6), [R19](../../.kiro/specs/personal-media-ecosystem/requirements.md) (19.5) |
 | Basis | [phase-02-3-adr026-criteria.md](./phase-02-3-adr026-criteria.md) (weights, gates G-1 to G-4, candidates, plan S1 to S9; Reviewer decisions QK1 to QK8); [ADR-026](../11-decisions/ADR-026.md) sections 4 and B.2 to B.8; code and raw output in [`spikes/crypto`](../../spikes/crypto) (`results-windows.txt`, `results-linux.txt`) |
@@ -148,3 +148,10 @@ K-A leads under all three totals. K-B fails gate G-4 as things stand; scored any
 |---|---|---|
 | QS1 | Select K-A (RustCrypto with the dalek crates) for K1, keep aws-lc-rs as the TLS provider, and set ADR-026 `Accepted`? Alternatives: K-C (aws-lc-rs for data at rest too, with RustCrypto argon2), or wait for the Android run before selecting | Select K-A now; the Android run gates the Argon2id parameters, not the library |
 | QS2 | The chunked format is the Ecosystem's STREAM construction, not libsodium's secretstream? | Yes |
+
+## 6. Reviewer decisions (2026-12-08)
+
+| # | Decision |
+|---|---|
+| QS1 | K-A (RustCrypto with the dalek crates) is selected for K1; aws-lc-rs stays the TLS provider; ADR-026 is `Accepted` |
+| QS2 | The chunked format is the Ecosystem's STREAM construction, not libsodium's secretstream |
