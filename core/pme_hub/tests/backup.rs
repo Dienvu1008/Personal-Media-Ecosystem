@@ -331,6 +331,35 @@ fn a12_nothing_is_written_before_the_code_is_confirmed_and_no_key_bytes_are_stor
             Err(LinkError::Protocol(m)) => assert!(m.contains("already")),
             other => panic!("{other:?}"),
         }
+        // The Hub itself refuses a second key, whatever the Device does.
+        let other = RecoverySecret::generate();
+        let kb = Key::generate();
+        let info = s.call(|c, t| c.backup_info(t)).unwrap();
+        let hub_pk: [u8; 32] = pme_keys::unhex(&info.seal_public)
+            .unwrap()
+            .try_into()
+            .unwrap();
+        let msg = pme_link::protocol::SetBackupKey {
+            protocol: pme_link::protocol::PROTOCOL_VERSION,
+            key_id: kb.id(),
+            verifier: other.verifier(),
+            kb_under_recovery: hex(&other.kek().wrap(label::KB_UNDER_RECOVERY, &kb)),
+            kb_sealed: hex(&pme_keys::seal_to(&hub_pk, kb.expose()).unwrap()),
+        };
+        match s.call(|c, t| c.set_backup_key(t, &msg)) {
+            Err(LinkError::Refused {
+                status: 409,
+                reason: r,
+            }) => {
+                assert_eq!(r, reason::BACKUP_KEY_SET)
+            }
+            other => panic!("{other:?}"),
+        }
+        assert_ne!(
+            env.hub().backup_status().unwrap().key_id,
+            Some(kb.id()),
+            "the first key stays"
+        );
     }
     let r = dev.sync().unwrap();
     assert_eq!((r.progress.committed, r.progress.receipts), (1, 0), "{r:?}");
@@ -655,4 +684,48 @@ fn a_forged_receipt_is_refused_by_the_device() {
         )
         .is_none()
     );
+}
+
+/// A copy whose re-read failed is not a verified copy: no receipt until it verifies again.
+#[test]
+fn a_copy_that_failed_its_reread_gets_no_receipt() {
+    let Some(mut env) = Env::new("failed-copy") else {
+        return;
+    };
+    let mut dev = env.device("phone");
+    assert!(env.configure().qualified);
+    let _kr = dev.enable();
+    let (_, bytes) = dev.photo("IMG_1.jpg", 1, 2000);
+    assert_eq!(dev.sync().unwrap().progress.committed, 1);
+    // The Hub records a copy, and a later re-read of it fails.
+    let addr = env.stop();
+    {
+        let mut w =
+            pme_catalog::CatalogWriter::open(&env.dir.join("hub").join("catalog.db")).unwrap();
+        let key = w.backup_key().unwrap().unwrap();
+        w.record_backup_object(
+            &sha(&bytes),
+            "objects/never-written",
+            &key.key_id,
+            &[0u8; 72],
+            "v1",
+            bytes.len() as u64,
+            "run-x",
+            T0,
+        )
+        .unwrap();
+        w.record_backup_verification(&sha(&bytes), false, T0)
+            .unwrap();
+    }
+    env.start(&addr);
+    let run = env.hub().backup_run().unwrap();
+    assert_eq!(
+        (run.objects_written, run.receipts_issued),
+        (0, 0),
+        "{run:?}"
+    );
+    assert_eq!(env.hub().backup_verify().unwrap(), (0, 1));
+    assert_eq!(env.hub().backup_run().unwrap().receipts_issued, 0);
+    assert_eq!(env.receipts(), 0);
+    assert_eq!(dev.sync().unwrap().progress.receipts, 0);
 }
