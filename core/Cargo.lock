@@ -652,11 +652,13 @@ name = "pme_hub"
 version = "0.1.0"
 dependencies = [
  "getrandom 0.4.4",
+ "hmac",
  "hyper",
  "hyper-util",
  "pme_catalog",
  "pme_identity",
  "pme_import",
+ "pme_keys",
  "pme_link",
  "pme_storage",
  "rusqlite",
