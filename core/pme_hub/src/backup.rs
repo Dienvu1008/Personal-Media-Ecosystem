@@ -51,6 +51,8 @@ pub struct RunReport {
     pub run_id: String,
     pub objects_written: u64,
     pub bytes_written: u64,
+    /// False when nothing changed since the last run index this process wrote.
+    pub index_written: bool,
     pub receipts_issued: u64,
 }
 
@@ -597,7 +599,7 @@ impl Hub {
     /// Nothing is written without a qualifying target and the backup key (02-A12).
     pub fn backup_run(&self) -> Result<RunReport, HubError> {
         let inner = &self.inner;
-        let _one = inner.backup_lock.lock().unwrap_or_else(|p| p.into_inner());
+        let mut last = inner.backup_lock.lock().unwrap_or_else(|p| p.into_inner());
         let check = self.backup_check()?;
         if !check.qualified {
             return Err(other(format!(
@@ -622,11 +624,18 @@ impl Hub {
             .library
             .catalog_mut()
             .start_backup_run(&run_id, now)?;
-        let result = self.write_run(&s3, &kb, &key, &run_id, &todo);
+        let result = self.write_run(&s3, &kb, &key, &run_id, &todo, &mut last);
         let now = inner.clock.now();
-        let (ok, written, bytes, detail) = match &result {
-            Ok((w, b)) => (true, *w, *b, "completed".to_string()),
-            Err(e) => (false, 0, 0, e.to_string()),
+        let (ok, written, bytes, index_written, detail) = match &result {
+            Ok((w, b, true)) => (true, *w, *b, true, "completed".to_string()),
+            Ok((w, b, false)) => (
+                true,
+                *w,
+                *b,
+                false,
+                "completed; nothing changed since the last index, none written".to_string(),
+            ),
+            Err(e) => (false, 0, 0, false, e.to_string()),
         };
         inner
             .lock()
@@ -640,6 +649,7 @@ impl Hub {
             run_id,
             objects_written: written,
             bytes_written: bytes,
+            index_written,
             receipts_issued: receipts,
         })
     }
@@ -651,7 +661,8 @@ impl Hub {
         key: &pme_catalog::BackupKeyRecord,
         run_id: &str,
         todo: &[(ContentHash, u64)],
-    ) -> Result<(u64, u64), HubError> {
+        last_index: &mut Option<String>,
+    ) -> Result<(u64, u64, bool), HubError> {
         let inner = &self.inner;
         let store = OriginalStore::open(&inner.dir.join("originals")).map_err(other)?;
         let staging = inner.dir.join(BACKUP_STAGING);
@@ -705,21 +716,30 @@ impl Hub {
             let c = st.library.catalog();
             (c.backup_objects()?, inner.export(c)?)
         };
+        let objects: Vec<IndexObject> = objects
+            .iter()
+            .filter(|o| o.verified_at.is_some())
+            .map(|o| IndexObject {
+                name: o.object_name.clone(),
+                content_hash: o.content_hash.clone(),
+                size: o.size,
+                dek_under_kb: hex(&o.dek_under_kb),
+            })
+            .collect();
+        // A run that adds nothing and changes nothing writes no new index (the 10-minute loop
+        // would otherwise add one locked object per run).
+        let digest = hex(&Sha256::digest(
+            serde_json::to_vec(&(&objects, &assets)).map_err(other)?,
+        ));
+        if todo.is_empty() && last_index.as_deref() == Some(digest.as_str()) {
+            return Ok((0, 0, false));
+        }
         let now = inner.clock.now();
         let index = Index {
             format: "pme-interim-index-v1".into(),
             run_id: run_id.into(),
             created_at: now,
-            objects: objects
-                .iter()
-                .filter(|o| o.verified_at.is_some())
-                .map(|o| IndexObject {
-                    name: o.object_name.clone(),
-                    content_hash: o.content_hash.clone(),
-                    size: o.size,
-                    dek_under_kb: hex(&o.dek_under_kb),
-                })
-                .collect(),
+            objects,
             assets,
         };
         let sealed = kb.seal(INDEX_LABEL, &serde_json::to_vec(&index).map_err(other)?);
@@ -738,7 +758,8 @@ impl Hub {
         if s3.get_bytes(&name).map_err(s3err)? != text {
             return Err(other("the run index did not read back"));
         }
-        Ok((written, bytes))
+        *last_index = Some(digest);
+        Ok((written, bytes, true))
     }
 
     /// `pme_hub backup verify`: reads every copy back and checks it (condition 5, periodic part).

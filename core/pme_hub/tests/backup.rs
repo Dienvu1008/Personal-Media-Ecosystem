@@ -531,6 +531,10 @@ fn a09_a10_after_a_deletion_and_the_loss_of_the_hub_the_bucket_and_the_code_rest
     env.clock.advance(3600);
     let second = env.hub().backup_run().unwrap();
     assert_eq!((second.objects_written, second.receipts_issued), (0, 0));
+    assert!(second.index_written, "the Tombstone changed the export");
+    assert_eq!(s3.list("runs/").unwrap().len(), 2);
+    let third = env.hub().backup_run().unwrap();
+    assert!(!third.index_written, "nothing changed");
     assert_eq!(s3.list("runs/").unwrap().len(), 2);
     let code = kr.code();
     drop(kr);

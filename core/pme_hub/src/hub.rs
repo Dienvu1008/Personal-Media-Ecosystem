@@ -162,7 +162,9 @@ pub(crate) struct Inner {
     /// The Hub's X25519 key: receives KB from a Device and, derived, wraps KB at rest (K1-3, K1-4).
     pub(crate) seal: pme_keys::SealKey,
     /// One Interim_Backup run at a time.
-    pub(crate) backup_lock: Mutex<()>,
+    /// One backup run or verify at a time; holds the digest of the last run index written by
+    /// this process, so a run with nothing new writes no index.
+    pub(crate) backup_lock: Mutex<Option<String>>,
     /// `ingest-staging/` in the Hub folder: one file per operation until it is committed.
     pub(crate) staging: PathBuf,
     pub(crate) tls: Arc<rustls::ServerConfig>,
@@ -298,7 +300,7 @@ impl Hub {
                 dir: dir.to_path_buf(),
                 identity,
                 seal,
-                backup_lock: Mutex::new(()),
+                backup_lock: Mutex::new(None),
                 tls,
                 clock,
                 opts,
