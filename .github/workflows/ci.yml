@@ -108,7 +108,25 @@ jobs:
           cargo --version
       - name: Lint
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      # 02.3 Q1: the S3 target with Object Lock for the Interim_Backup tests, Versity Gateway
+      # v1.12.0 pinned by digest. PME_REQUIRE_S3=1 makes a missing target a failure here.
+      - name: Start the S3 test target
+        run: |
+          docker run -d --name pme-s3 -p 127.0.0.1:7070:7070 \
+            -e ROOT_ACCESS_KEY=pmeadmin -e ROOT_SECRET_KEY=pmeadmin-secret-123 \
+            --entrypoint sh \
+            versity/versitygw@sha256:6c597c8e9f7aa4ea25ebc1c414349949d1b385a08eac84705e1ec2a876bb8158 \
+            -c "mkdir -p /tmp/data /tmp/ver && exec versitygw --port :7070 posix --versioning-dir /tmp/ver /tmp/data"
+          for i in $(seq 1 30); do
+            curl -s -o /dev/null http://127.0.0.1:7070/ && exit 0
+            sleep 1
+          done
+          docker logs pme-s3
+          exit 1
       - name: Tests
+        env:
+          PME_S3_ENDPOINT: http://127.0.0.1:7070
+          PME_REQUIRE_S3: "1"
         run: cargo test --workspace --locked
 
   # N-CI (Reviewer decision Q1, 2026-12-07): licences, RustSec advisories, yanked crates and

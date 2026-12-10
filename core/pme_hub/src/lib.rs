@@ -9,9 +9,11 @@
 //! in 02.2.
 
 pub mod admin;
+pub mod backup;
 pub mod clock;
 pub mod hub;
 mod ingest;
+pub mod s3;
 pub mod server;
 
 pub use admin::{AdminRequest, AdminResponse};

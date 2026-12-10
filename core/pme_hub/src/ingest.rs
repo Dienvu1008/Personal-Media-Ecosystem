@@ -264,6 +264,17 @@ impl Inner {
                 Ok(d) => d,
                 Err(r) => return r,
             };
+            // PR-1, 02-A11: no valuable media into a Hub that cannot protect them.
+            if self.opts.require_interim_backup && !self.protection_path(&st) {
+                self.audit_refusal(
+                    &mut st,
+                    &conn.fingerprint,
+                    conn.peer,
+                    what,
+                    "no-protection-path",
+                );
+                return refusal(409, reason::NO_PROTECTION_PATH);
+            }
             let o: IngestOffer = match self.parse(&mut st, conn, what, body) {
                 Ok(o) => o,
                 Err(r) => return r,

@@ -12,6 +12,9 @@ pme_identity = { path = "../pme_identity" }
 # The Device sync engine works on the open library (02.2).
 pme_catalog = { path = "../pme_catalog" }
 pme_storage = { path = "../pme_storage" }
+pme_keys = { path = "../pme_keys" }
+# Checks Protection_Receipts signed by the Hub (RustCrypto, ADR-026).
+ed25519-dalek = "=3.0.0"
 # TLS 1.3 only: the tls12 feature is off, so TLS 1.2 code is not even compiled in.
 rustls = { version = "0.23.48", default-features = false, features = ["std", "aws_lc_rs"] }
 tokio-rustls = { version = "0.26.6", default-features = false, features = ["aws_lc_rs"] }

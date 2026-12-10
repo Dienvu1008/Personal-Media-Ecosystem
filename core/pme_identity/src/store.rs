@@ -86,26 +86,35 @@ fn publish(tmp: &Path, path: &Path) -> std::io::Result<()> {
     fs::rename(tmp, path)
 }
 
-/// Writes a new key file for `identity`. Fails with `AlreadyExists` when one is there.
-pub fn save_new(path: &Path, identity: &Identity) -> Result<KeyProtection> {
-    if path.exists() {
+/// Writes `secret` to a new protected file. With `replace`, an existing file is replaced;
+/// otherwise an existing file is an `AlreadyExists` error and is left unchanged.
+fn write_protected(
+    path: &Path,
+    magic: &[u8; 7],
+    secret: &[u8],
+    replace: bool,
+) -> Result<KeyProtection> {
+    if path.exists() && !replace {
         return Err(Error::AlreadyExists);
     }
     let protection = platform_protection();
     let payload = match protection {
-        KeyProtection::PlatformStore => protect(identity.private_key_pkcs8())?,
-        KeyProtection::OwnerOnlyFile => identity.private_key_pkcs8().to_vec(),
+        KeyProtection::PlatformStore => protect(secret)?,
+        KeyProtection::OwnerOnlyFile => secret.to_vec(),
     };
     let tmp = tmp_path(path);
     // A leftover from an interrupted write holds no published key; it is replaced.
     let _ = fs::remove_file(&tmp);
     let result = (|| -> std::io::Result<()> {
         let mut f = create_owner_only(&tmp)?;
-        f.write_all(MAGIC)?;
+        f.write_all(magic)?;
         f.write_all(&[protection.tag()])?;
         f.write_all(&payload)?;
         f.sync_all()?;
         drop(f);
+        if replace && path.exists() {
+            fs::remove_file(path)?;
+        }
         publish(&tmp, path)
     })();
     if let Err(e) = result {
@@ -121,6 +130,41 @@ pub fn save_new(path: &Path, identity: &Identity) -> Result<KeyProtection> {
     Ok(protection)
 }
 
+fn read_protected(path: &Path, magic: &[u8; 7]) -> Result<Option<(Vec<u8>, KeyProtection)>> {
+    let bytes = match fs::read(path) {
+        Ok(b) => b,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(Error::Io(e)),
+    };
+    check_mode(path)?;
+    if bytes.len() < magic.len() + 1 || &bytes[..magic.len()] != magic {
+        return Err(Error::BadKeyFile);
+    }
+    let payload = &bytes[magic.len() + 1..];
+    Ok(Some(match bytes[magic.len()] {
+        b'D' => (unprotect(payload)?, KeyProtection::PlatformStore),
+        b'F' => (payload.to_vec(), KeyProtection::OwnerOnlyFile),
+        _ => return Err(Error::BadKeyFile),
+    }))
+}
+
+/// Writes a new key file for `identity`. Fails with `AlreadyExists` when one is there.
+pub fn save_new(path: &Path, identity: &Identity) -> Result<KeyProtection> {
+    write_protected(path, MAGIC, identity.private_key_pkcs8(), false)
+}
+
+const SECRET_MAGIC: &[u8; 7] = b"PMESK1\n";
+
+/// Stores another secret (the Hub's seal key, a target credential) with the same protection as
+/// the identity key: DPAPI on Windows, a 0600 file elsewhere. `replace` allows overwriting.
+pub fn save_secret(path: &Path, secret: &[u8], replace: bool) -> Result<KeyProtection> {
+    write_protected(path, SECRET_MAGIC, secret, replace)
+}
+
+/// Loads a secret written by `save_secret`, or `None` when there is no file.
+pub fn load_secret(path: &Path) -> Result<Option<(Vec<u8>, KeyProtection)>> {
+    read_protected(path, SECRET_MAGIC)
+}
 #[cfg(unix)]
 fn sync_dir(dir: &Path) {
     if let Ok(d) = fs::File::open(dir) {
@@ -148,22 +192,10 @@ fn check_mode(_path: &Path) -> Result<()> {
 
 /// Loads the identity stored at `path`, or `None` when there is no key file.
 pub fn load(path: &Path) -> Result<Option<(Identity, KeyProtection)>> {
-    let bytes = match fs::read(path) {
-        Ok(b) => b,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        Err(e) => return Err(Error::Io(e)),
-    };
-    check_mode(path)?;
-    if bytes.len() < MAGIC.len() + 1 || &bytes[..MAGIC.len()] != MAGIC {
-        return Err(Error::BadKeyFile);
+    match read_protected(path, MAGIC)? {
+        None => Ok(None),
+        Some((pkcs8, p)) => Ok(Some((Identity::from_pkcs8(&pkcs8)?, p))),
     }
-    let payload = &bytes[MAGIC.len() + 1..];
-    let (pkcs8, protection) = match bytes[MAGIC.len()] {
-        b'D' => (unprotect(payload)?, KeyProtection::PlatformStore),
-        b'F' => (payload.to_vec(), KeyProtection::OwnerOnlyFile),
-        _ => return Err(Error::BadKeyFile),
-    };
-    Ok(Some((Identity::from_pkcs8(&pkcs8)?, protection)))
 }
 
 /// Loads the identity at `path`, creating a new one when there is none. `true` means created.

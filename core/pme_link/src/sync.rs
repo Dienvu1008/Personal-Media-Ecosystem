@@ -34,6 +34,8 @@ pub struct SyncProgress {
     pub failed: u64,
     /// The run started with a reconciliation.
     pub reconciled: bool,
+    /// Protection_Receipts received and verified in this run.
+    pub receipts: u64,
     pub finished: bool,
 }
 
@@ -150,6 +152,8 @@ fn read_chunk(store: &OriginalStore, hash: &str, index: u32, len: u64) -> Result
 }
 
 enum Sent {
+    /// The Hub has no qualifying Interim_Backup yet; nothing more is offered in this run.
+    NoPath,
     Committed,
     Conflict,
     Failed(String),
@@ -194,6 +198,7 @@ fn send_one(
                 .map_err(catalog_err)?;
             return Ok(Sent::Conflict);
         }
+        Err(e) if is_refusal(&e, reason::NO_PROTECTION_PATH) => return Ok(Sent::NoPath),
         Err(LinkError::Refused { reason: r, .. }) => return Ok(Sent::Failed(r)),
         Err(e) => return Err(e),
     };
@@ -269,7 +274,17 @@ pub fn run(
 
     // Hub asset of each local asset, as Originals commit during this run.
     let mut hub_of: HashMap<String, String> = HashMap::new();
+    let mut no_path = false;
     for offer in &pending {
+        if no_path {
+            report.progress.failed += 1;
+            report.progress.done += 1;
+            report.failures.push((
+                offer.original_name.clone(),
+                reason::NO_PROTECTION_PATH.into(),
+            ));
+            continue;
+        }
         let hub_asset = if offer.revision_number == 1 {
             None
         } else {
@@ -310,6 +325,14 @@ pub fn run(
                 }
             }
             Sent::Conflict => report.progress.conflicts += 1,
+            Sent::NoPath => {
+                no_path = true;
+                report.progress.failed += 1;
+                report.failures.push((
+                    offer.original_name.clone(),
+                    reason::NO_PROTECTION_PATH.into(),
+                ));
+            }
             Sent::Failed(why) => {
                 report.progress.failed += 1;
                 report.failures.push((offer.original_name.clone(), why));
@@ -320,6 +343,10 @@ pub fn run(
     }
     let head = apply_manifest(&mut s, catalog, from)?;
     call(&mut s, |c, t| c.checkpoint(t, head))?;
+    if let Some(pin) = dir.paired()? {
+        let (kept, _) = crate::protection::fetch_receipts(&mut s, &pin.hub, catalog)?;
+        report.progress.receipts = kept;
+    }
     report.progress.conflicts = catalog.sync_conflicts().map_err(catalog_err)?.len() as u64;
     report.progress.finished = true;
     progress(&report.progress);

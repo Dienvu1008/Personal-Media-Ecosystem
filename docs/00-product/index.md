@@ -139,7 +139,8 @@ Status values: `Planned`, `Draft`, `In review`, `Approved`. An ADR row shows the
 | [`docs/12-roadmap/sync-v1.md`](../12-roadmap/sync-v1.md) | Increment 02.2 as built: decisions SB1-SB12, protocol, 02-A2, 02-A3, 02-A5, 02-A8, weakening checks, limitations SL-01 to SL-14, ADR-012 confirmation, gate decisions G1-G3 | Approved | Author | R1 |
 | [`docs/12-roadmap/phase-02-3-adr026-criteria.md`](../12-roadmap/phase-02-3-adr026-criteria.md) | Increment 02.3 start: ADR-026 criteria and weights, gates, candidates, spike plan, questions QK1-QK8, decisions | Approved | Author | R1 |
 | [`docs/12-roadmap/adr026-spike-report.md`](../12-roadmap/adr026-spike-report.md) | ADR-026 spike: K-A, K-B, K-C measured (S1 to S9), scores and totals, recommendation, decisions QS1-QS2 | Approved | Author | R1 |
-| [`docs/12-roadmap/phase-02-3-proposal.md`](../12-roadmap/phase-02-3-proposal.md) | Increment 02.3 K1, Interim_Backup and Protection_Receipt: design K1-1 to PR-4, MinIO replacement, dependencies, questions Q1-Q7 (proposal) | Draft | Author | R1 |
+| [`docs/12-roadmap/phase-02-3-proposal.md`](../12-roadmap/phase-02-3-proposal.md) | Increment 02.3 K1, Interim_Backup and Protection_Receipt: design K1-1 to PR-4, MinIO replacement, dependencies, questions Q1-Q7, decisions | Approved | Author | R1 |
+| [`docs/12-roadmap/k1-backup-v1.md`](../12-roadmap/k1-backup-v1.md) | Increment 02.3 as built: K1 keys, Interim_Backup, restore, Protection_Receipt, app flow; decisions KB1-KB13, 02-A9 to 02-A12, weakening checks, limitations KL-01 to KL-14, gate questions | Draft | Author | R26.9 to R26.12, R27.3, R19.6 |
 | [`docs/10-validation/phase-01-rust-spike.md`](../10-validation/phase-01-rust-spike.md) | Rust binding spike report (ADR-002 Policy B) with criteria, measurements, lock-in assessment | Draft | Author | R19, R6.1 |
 | [`docs/10-validation/phase-01-reviewer-decision-packet.md`](../10-validation/phase-01-reviewer-decision-packet.md) | Phase 01 Reviewer Decision Packet for Stage A | Draft | Author | R24.6, R19.2, R25.4 |
 | [`docs/10-validation/phase-01-pragmatic-readiness.md`](../10-validation/phase-01-pragmatic-readiness.md) | Phase 01 pragmatic readiness assessment and transition plan: blocker triage, minimum architecture, entry gate and vertical slice | Draft | Author | R19/R24 |
@@ -157,7 +158,7 @@ Status values: `Planned`, `Draft`, `In review`, `Approved`. An ADR row shows the
 | [`docs/11-decisions/ADR-009.md`](../11-decisions/ADR-009.md) | ADR-009: AI provenance schema | Proposed | Author | R14.3, R14.4, R14.5, R14.6, R14.9 |
 | [`docs/11-decisions/ADR-010.md`](../11-decisions/ADR-010.md) | ADR-010: Vault and Privacy_Class design | Proposed | Author | R15.4, R15.5, R15.6, R15.7, R15.8, R15.9 |
 | [`docs/11-decisions/ADR-011.md`](../11-decisions/ADR-011.md) | ADR-011: Backup versus sync separation | Proposed | Author | R3.5, R3.6, R3.7, R12.8 to R12.17 |
-| [`docs/11-decisions/ADR-012.md`](../11-decisions/ADR-012.md) | ADR-012: Sync protocol | Proposed | Author | R26.1 to R26.14, R27, RMaximum_Offline_Period |
+| [`docs/11-decisions/ADR-012.md`](../11-decisions/ADR-012.md) | ADR-012: Sync protocol | Accepted | Author | R26.1 to R26.14, R27, RMaximum_Offline_Period |
 | [`docs/11-decisions/ADR-013.md`](../11-decisions/ADR-013.md) | ADR-013: Hub deployment model | Accepted | Author | R2.1, R2.2, R2.3, R2.5, R18.1, R18.2, R18.4, R18.6 |
 | [`docs/11-decisions/ADR-014.md`](../11-decisions/ADR-014.md) | ADR-014: AI runtime | Proposed | Author | R6.1, R6.2, R6.3, R14.1, R14.2, R14.8, R18.1, R18.2, R18.4, R18.6 |
 | [`docs/11-decisions/ADR-015.md`](../11-decisions/ADR-015.md) | ADR-015: Face and contact privacy | Accepted | Author | R14.7, R15.5, R18.1, R18.2, R18.4, R18.6 |

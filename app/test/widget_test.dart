@@ -122,6 +122,7 @@ class FakeApi implements LibraryApi {
     auditChainOk: true,
   );
   final privacy = <String, String>{};
+  final protectedRevisions = <String, int>{};
   final resolved = <String>[];
   var pendingConflicts = <ConflictInfo>[];
   int syncRuns = 0;
@@ -137,6 +138,7 @@ class FakeApi implements LibraryApi {
       conflicts: finished ? 1 : 0,
       failed: 0,
       reconciled: finished,
+      receipts: finished ? 1 : 0,
       finished: finished,
       failures: const [],
     );
@@ -164,6 +166,8 @@ class FakeApi implements LibraryApi {
     pending: 1,
     conflict: 0,
     localOnly: 0,
+    protected: protectedRevisions[assetId] ?? 0,
+    protectedAt: (protectedRevisions[assetId] ?? 0) > 0 ? 1800000000 : null,
     hubState: 'active',
   );
 
@@ -253,6 +257,42 @@ class FakeHub implements HubApi {
   @override
   Future<HubStatus> checkConnection() async =>
       current = onCheck ?? hubState('paired', message: 'Connected.');
+
+  ProtectionStatus protection = const ProtectionStatus(state: 'ready');
+  static const code =
+      'abcd-efgh-ijkl-mnop-qrst-uvwx-yz23-4567-abcd-efgh-ijkl-mnop-qrst-uvwx-yz';
+  final started = <bool>[];
+  final typed = <String>[];
+  int cancelled = 0;
+
+  @override
+  String protectionDisclosure() =>
+      'The backup copies of your library will be encrypted with a key that only you hold. '
+      'We cannot recover it for you and neither can anyone else.';
+
+  @override
+  Future<ProtectionStatus> protectionStatus() async => protection;
+
+  @override
+  Future<String> startProtection({required bool disclosureAccepted}) async {
+    started.add(disclosureAccepted);
+    if (!disclosureAccepted) throw 'read and accept the explanation first';
+    return code;
+  }
+
+  @override
+  Future<ProtectionStatus> confirmProtection(String t) async {
+    typed.add(t);
+    if (t != code) throw 'that is not the code shown';
+    return protection = const ProtectionStatus(
+      state: 'enabled',
+      keyId: 'k1',
+      message: 'Protection is on.',
+    );
+  }
+
+  @override
+  void cancelProtection() => cancelled++;
 }
 
 Future<FakeHub> openHub(WidgetTester tester, FakeHub hub) async {
@@ -431,9 +471,9 @@ void main() {
     (tester) async {
       final api = FakeApi();
       tester.view.physicalSize = const Size(1400, 2400);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final hub = FakeHub()..current = hubState('paired');
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final hub = FakeHub()..current = hubState('paired');
       await tester.pumpWidget(
         PmeApp(api: api, dialogs: FakeDialogs(), hub: hub),
       );
@@ -482,5 +522,114 @@ void main() {
     expect(api.privacy['a1'], 'Vault');
     expect(find.textContaining('stays on this device'), findsWidgets);
     expect(find.text('Stays on this device (Vault).'), findsOneWidget);
+  });
+
+  testWidgets(
+    'protect my library: the disclosure, the code once, re-entry, then on',
+    (tester) async {
+      tester.view.physicalSize = const Size(1400, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final hub = FakeHub()..current = hubState('paired');
+      await openHub(tester, hub);
+      await tester.tap(find.byKey(const Key('protect-start')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('neither can anyone else'), findsOneWidget);
+      final show = find.byKey(const Key('protect-show-code'));
+      expect(tester.widget<FilledButton>(show).onPressed, isNull);
+      expect(
+        hub.started,
+        isEmpty,
+        reason: 'no code before the disclosure is accepted',
+      );
+      await tester.tap(find.byKey(const Key('protect-accept')));
+      await tester.pumpAndSettle();
+      await tester.tap(show);
+      await tester.pumpAndSettle();
+      expect(hub.started, [true]);
+      expect(find.text(FakeHub.code), findsOneWidget);
+      expect(find.textContaining('shown only this once'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('protect-wrote-it')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(FakeHub.code),
+        findsNothing,
+        reason: 'the code leaves the screen',
+      );
+      await tester.enterText(find.byKey(const Key('protect-retype')), 'abcd');
+      await tester.tap(find.byKey(const Key('protect-confirm')));
+      await tester.pumpAndSettle();
+      expect(find.text('that is not the code shown'), findsOneWidget);
+      expect(find.byKey(const Key('protect-enabled')), findsNothing);
+      await tester.enterText(
+        find.byKey(const Key('protect-retype')),
+        FakeHub.code,
+      );
+      await tester.tap(find.byKey(const Key('protect-confirm')));
+      await tester.pumpAndSettle();
+      expect(hub.typed, ['abcd', FakeHub.code]);
+      expect(find.byKey(const Key('protect-enabled')), findsOneWidget);
+      expect(find.byKey(const Key('protect-error')), findsNothing);
+    },
+  );
+
+  testWidgets('cancelling the flow forgets the code', (tester) async {
+    tester.view.physicalSize = const Size(1400, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final hub = FakeHub()..current = hubState('paired');
+    await openHub(tester, hub);
+    await tester.tap(find.byKey(const Key('protect-start')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('protect-accept')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('protect-show-code')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('protect-cancel')));
+    await tester.pumpAndSettle();
+    expect(hub.cancelled, 1);
+    expect(find.text(FakeHub.code), findsNothing);
+    expect(find.byKey(const Key('protect-start')), findsOneWidget);
+  });
+
+  testWidgets('without a backup target the screen says what to do at the Hub', (
+    tester,
+  ) async {
+    final hub = FakeHub()
+      ..current = hubState('paired')
+      ..protection = const ProtectionStatus(
+        state: 'no-target',
+        message: 'The Hub has no backup target yet. On the Hub, run "pme_hub backup configure".',
+      );
+    await openHub(tester, hub);
+    expect(find.textContaining('pme_hub backup configure'), findsOneWidget);
+    expect(find.textContaining('accepts no new items'), findsOneWidget);
+    expect(find.byKey(const Key('protect-start')), findsNothing);
+  });
+
+  testWidgets('an asset is Protected only with a receipt for every revision', (
+    tester,
+  ) async {
+    final api = FakeApi()..protectedRevisions['a1'] = 1;
+    await openLibrary(tester, api, FakeDialogs());
+    await tester.tap(find.text('file 1.jpg'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining(
+        'Protected (Standard): 1 of 2 revisions, verified on 20',
+      ),
+      findsOneWidget,
+    );
+    api.protectedRevisions['a1'] = 2;
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('file 1.jpg'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining(
+        'Protected (Standard): Hub copy and interim backup copy, verified on 20',
+      ),
+      findsOneWidget,
+    );
   });
 }

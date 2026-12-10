@@ -346,8 +346,24 @@ class _AssetViewState extends State<AssetView> {
     }
     if (s.atHub == 0) return 'Not sent to the Hub yet.';
     final rest = s.revisions - s.atHub;
-    return 'At the Hub: ${s.atHub} of ${s.revisions} revisions'
-        '${rest > 0 ? ', $rest waiting' : ''}. Not yet protected by a backup.';
+    final at =
+        'At the Hub: ${s.atHub} of ${s.revisions} revisions'
+        '${rest > 0 ? ', $rest waiting' : ''}.';
+    // PR-3: "Protected" only with a verified receipt, never inferred from being at the Hub.
+    final on = s.protectedAt == null
+        ? ''
+        : ', verified on ${dateText(s.protectedAt!)}';
+    if (s.protected == 0) return '$at Not yet protected by a backup.';
+    if (s.protected == s.revisions) {
+      return 'Protected (Standard): Hub copy and interim backup copy$on.';
+    }
+    return '$at Protected (Standard): ${s.protected} of ${s.revisions} revisions$on.';
+  }
+
+  static String dateText(int unixSeconds) {
+    final t = DateTime.fromMillisecondsSinceEpoch(unixSeconds * 1000).toLocal();
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${t.year}-${two(t.month)}-${two(t.day)}';
   }
 
   Future<void> _addRevision() async {

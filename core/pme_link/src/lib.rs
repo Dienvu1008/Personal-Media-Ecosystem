@@ -13,6 +13,7 @@
 pub mod client;
 pub mod code;
 pub mod device;
+pub mod protection;
 pub mod protocol;
 pub mod sync;
 pub mod tls;

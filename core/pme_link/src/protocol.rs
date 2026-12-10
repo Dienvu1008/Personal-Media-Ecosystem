@@ -29,6 +29,12 @@ pub mod path {
     pub const INGEST: &str = "/v1/ingest";
     pub const TOMBSTONES: &str = "/v1/tombstones";
     pub const CHECKPOINT: &str = "/v1/checkpoint";
+    /// `GET`: the Hub's backup state and seal key (02.3).
+    pub const BACKUP: &str = "/v1/backup";
+    /// `POST`: KB, sealed to the Hub and wrapped under the recovery KEK.
+    pub const BACKUP_KEY: &str = "/v1/backup/key";
+    /// `GET ?after=<seq>`: Protection_Receipts of revisions this Device sent.
+    pub const RECEIPTS: &str = "/v1/receipts";
 }
 
 /// Refusal reason codes. Only `revoked` says anything about the registry entry
@@ -54,6 +60,9 @@ pub mod reason {
     /// A chunk does not match its declared checksum. It was not kept.
     pub const CHUNK_CHECKSUM: &str = "chunk-checksum";
     pub const NOT_FOUND: &str = "not-found";
+    /// No qualifying Interim_Backup or no backup key: valuable media are not ingested (02-A11).
+    pub const NO_PROTECTION_PATH: &str = "no-protection-path";
+    pub const BACKUP_KEY_SET: &str = "backup-key-already-set";
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -242,3 +251,74 @@ pub struct CheckpointAnswer {
     pub checkpoint: u64,
     pub reconcile_required: bool,
 }
+
+// ---- 02.3: Interim_Backup key and Protection_Receipts -----------------------------------------
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct BackupInfo {
+    pub protocol: u32,
+    pub configured: bool,
+    /// The last check found Object Lock, versioning, COMPLIANCE retention and a refused delete.
+    pub qualified: bool,
+    pub key_set: bool,
+    pub key_id: Option<String>,
+    /// The Hub's X25519 seal key, 64 hex digits; KB is sealed to it.
+    pub seal_public: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct SetBackupKey {
+    pub protocol: u32,
+    pub key_id: String,
+    /// The Recovery_Code verifier (it cannot be turned back into the code).
+    pub verifier: String,
+    /// KB wrapped under the recovery KEK, hex.
+    pub kb_under_recovery: String,
+    /// KB sealed to `BackupInfo::seal_public`, hex.
+    pub kb_sealed: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct ReceiptEntry {
+    pub seq: u64,
+    pub hub_revision_id: String,
+    /// The receipt, exactly the bytes that were signed.
+    pub receipt: String,
+    /// Ed25519 over `receipt` with the Hub's identity key, hex.
+    pub signature: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct Receipts {
+    pub protocol: u32,
+    /// The Hub's Ed25519 public key, hex; its SPKI hashes to the pinned fingerprint.
+    pub hub_public_key: String,
+    pub receipts: Vec<ReceiptEntry>,
+}
+
+/// A Protection_Receipt (device-sync 6.1; R26.9).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct ProtectionReceipt {
+    pub format: String,
+    pub receipt_id: String,
+    pub receipt_revision: u32,
+    pub hub_asset_id: String,
+    pub hub_revision_id: String,
+    pub content_hash: String,
+    pub size: u64,
+    pub tier: String,
+    pub copies: Vec<ReceiptCopy>,
+    pub issued_at: i64,
+    pub statement: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct ReceiptCopy {
+    /// `hub-primary` or `interim-backup`.
+    pub kind: String,
+    pub destination: String,
+    pub verified_at: String,
+}
+
+pub const RECEIPT_FORMAT: &str = "pme-protection-receipt-v1";
+pub const RECEIPT_STATEMENT: &str = "Standard minimum met: a verified Hub copy and a verified interim backup copy on another host and disk. The interim copy is restore tested, not a validated backup.";

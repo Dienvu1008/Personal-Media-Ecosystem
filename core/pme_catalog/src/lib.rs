@@ -10,6 +10,7 @@
 //!   with triggers as well.
 
 mod audit;
+mod backup;
 mod browse;
 mod error;
 mod import;
@@ -18,6 +19,10 @@ mod registry;
 mod sync;
 
 pub use audit::{AuditProblem, AuditRecord, AuditSummary, json_string};
+pub use backup::{
+    BackupKeyRecord, BackupObject, BackupTarget, ReceiptCandidate, ReceiptRecord, RestoredAsset,
+    RestoredRevision,
+};
 pub use browse::{
     BrowsePage, BrowseRow, Cursor, LibraryFacts, Listing, MAX_PAGE, minimum_replicas,
 };
@@ -44,7 +49,7 @@ use std::time::Duration;
 
 /// The one place the schema version this software writes is defined. The same value is stored in
 /// the database (`meta.schema_version`).
-pub const SCHEMA_VERSION: SchemaVersion = SchemaVersion { major: 1, minor: 4 };
+pub const SCHEMA_VERSION: SchemaVersion = SchemaVersion { major: 1, minor: 5 };
 
 /// Every schema version in order. A fresh catalog applies all of them; an older catalog applies the
 /// ones it lacks. A MINOR step may only add; it never changes or removes anything that exists.
@@ -71,6 +76,10 @@ const MIGRATIONS: &[(SchemaVersion, &str)] = &[
     (
         SchemaVersion { major: 1, minor: 4 },
         include_str!("../migrations/0005_schema_1_4.sql"),
+    ),
+    (
+        SchemaVersion { major: 1, minor: 5 },
+        include_str!("../migrations/0006_schema_1_5.sql"),
     ),
 ];
 
@@ -336,6 +345,43 @@ macro_rules! read_api {
         /// Pairing tokens that can still be presented at `now` (Unix seconds).
         pub fn open_pairing_tokens(&self, now: i64) -> Result<u64> {
             registry::open_pairing_tokens(&self.conn, now)
+        }
+        pub fn backup_target(&self) -> Result<Option<BackupTarget>> {
+            backup::backup_target(&self.conn)
+        }
+        pub fn backup_key(&self) -> Result<Option<BackupKeyRecord>> {
+            backup::backup_key(&self.conn)
+        }
+        pub fn backup_objects(&self) -> Result<Vec<BackupObject>> {
+            backup::backup_objects(&self.conn)
+        }
+        /// Stored objects HEALTHY at `location` without an Interim_Backup copy.
+        pub fn objects_to_back_up(&self, location: &str) -> Result<Vec<(ContentHash, u64)>> {
+            backup::objects_to_back_up(&self.conn, location)
+        }
+        /// Ingested revisions that meet the Standard minimum and have no receipt yet.
+        pub fn receipt_candidates(&self, location: &str) -> Result<Vec<ReceiptCandidate>> {
+            backup::receipt_candidates(&self.conn, location)
+        }
+        pub fn receipts_for_device(
+            &self,
+            device_id: &str,
+            after: u64,
+        ) -> Result<Vec<ReceiptRecord>> {
+            backup::receipts_for_device(&self.conn, device_id, after)
+        }
+        pub fn count_receipts(&self) -> Result<u64> {
+            backup::count_receipts(&self.conn)
+        }
+        /// Every asset id, in every state and privacy class (for the backup's metadata export).
+        pub fn all_asset_ids(&self) -> Result<Vec<String>> {
+            backup::all_asset_ids(&self.conn)
+        }
+        pub fn held_receipt_head(&self) -> Result<u64> {
+            backup::held_receipt_head(&self.conn)
+        }
+        pub fn held_receipt(&self, hub_revision_id: &str) -> Result<Option<(String, String)>> {
+            backup::held_receipt(&self.conn, hub_revision_id)
         }
         pub fn ingest_operation(&self, op_id: &str) -> Result<Option<IngestRecord>> {
             sync::ingest_operation(&self.conn, op_id)

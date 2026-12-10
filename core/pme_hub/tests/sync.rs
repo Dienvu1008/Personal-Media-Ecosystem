@@ -51,6 +51,8 @@ impl Env {
             // No worker in tests: files are kept with their file time (the sandboxed reader has
             // its own tests in pme_import).
             worker: Some(self.dir.join("no-worker")),
+            // These are the 02.2 tests; the 02.3 ingest gate has its own tests (backup.rs).
+            require_interim_backup: false,
             ..HubOptions::default()
         };
         let hub = Hub::open(&self.dir.join("hub"), self.clock.clone(), opts).unwrap();

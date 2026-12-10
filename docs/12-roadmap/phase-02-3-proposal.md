@@ -3,8 +3,8 @@
 | Field | Value |
 |---|---|
 | Title | Increment 02.3: K1, Interim_Backup and Protection_Receipt, design proposal |
-| Status | Draft. Proposal for the Reviewer; nothing in it is approved and no 02.3 code exists |
-| Version | 0.1.0 |
+| Status | Approved. The Reviewer accepted Q1 to Q7 on 2026-12-10 (section 8); 02.3 implementation started |
+| Version | 0.2.0 |
 | Last updated | 2026-12-10 |
 | Linked requirements | [R15](../../.kiro/specs/personal-media-ecosystem/requirements.md) (15.6 to 15.10), [R12](../../.kiro/specs/personal-media-ecosystem/requirements.md) (12.24), [R26](../../.kiro/specs/personal-media-ecosystem/requirements.md) (26.9 to 26.13), [R19](../../.kiro/specs/personal-media-ecosystem/requirements.md) (19.6, 19.7) |
 | Basis | [phase-02-entry-plan.md](./phase-02-entry-plan.md) increment 02.3 and decision E6; [roadmap.md](./roadmap.md) criteria 02-A9 to 02-A12; [key-management.md](../08-security/key-management.md) sections 4 to 8; [restore-and-protection-policy.md](../07-backup-recovery/restore-and-protection-policy.md) section 4; [device-sync-and-ingestion.md](../05-synchronization/device-sync-and-ingestion.md) section 6; [ADR-026](../11-decisions/ADR-026.md) (Accepted: RustCrypto for K1); [ADR-012](../11-decisions/ADR-012.md) rule 5 |
@@ -114,3 +114,7 @@ No AWS SDK, no MinIO client.
 4. Ingest gate and Protection_Receipt; schema 1.5.
 5. 02-A9 to 02-A12 automated with weakening checks; the Hub-loss drill on Linux.
 6. App flow; report and gate.
+
+## 8. Reviewer decisions (2026-12-10)
+
+The Reviewer accepted every recommendation of section 5: Versity Gateway replaces MinIO for tests, pinned by digest (Q1, E6 updated); the Hub holds KB and writes the Interim_Backup in Phase 02, disclosed (Q2); Vault stays out of 02.3 (Q3); one object format, STREAM on XChaCha20-Poly1305 with 1 MiB chunks (Q4); dependencies N1 to N3 (Q5); without a qualifying Interim_Backup the Hub refuses new offers, also from Devices paired in 02.2 (Q6); the household target is decided when 02.3 exits (Q7).

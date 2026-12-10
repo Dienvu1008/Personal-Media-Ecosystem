@@ -26,6 +26,9 @@ pub(crate) use crate::ingest::parse_chunk_path;
 /// Staging folder for ingest operations, inside the Hub folder.
 pub const STAGING: &str = "ingest-staging";
 
+/// The Hub's seal key (X25519), stored like the identity key.
+pub const SEAL_KEY: &str = "hub-seal.key";
+
 /// `pme_worker` next to the running program, where the Hub's install puts it.
 pub fn default_worker() -> PathBuf {
     std::env::current_exe()
@@ -54,6 +57,9 @@ pub struct HubOptions {
     /// The `pme_worker` executable for metadata reading. `None`: next to the running program.
     pub worker: Option<PathBuf>,
     pub import: ImportOptions,
+    /// Refuse offers while no qualifying Interim_Backup and no backup key exist (PR-1, 02-A11).
+    /// Only tests of the earlier increments turn it off.
+    pub require_interim_backup: bool,
 }
 
 impl Default for HubOptions {
@@ -65,6 +71,7 @@ impl Default for HubOptions {
             pair_attempts_per_minute: 10,
             worker: None,
             import: ImportOptions::default(),
+            require_interim_backup: true,
         }
     }
 }
@@ -148,6 +155,16 @@ pub(crate) struct State {
 
 pub(crate) struct Inner {
     pub(crate) fingerprint: Fingerprint,
+    /// The Hub data folder.
+    pub(crate) dir: PathBuf,
+    /// KI, for signing Protection_Receipts.
+    pub(crate) identity: Identity,
+    /// The Hub's X25519 key: receives KB from a Device and, derived, wraps KB at rest (K1-3, K1-4).
+    pub(crate) seal: pme_keys::SealKey,
+    /// One Interim_Backup run at a time.
+    /// One backup run or verify at a time; holds the digest of the last run index written by
+    /// this process, so a run with nothing new writes no index.
+    pub(crate) backup_lock: Mutex<Option<String>>,
     /// `ingest-staging/` in the Hub folder: one file per operation until it is committed.
     pub(crate) staging: PathBuf,
     pub(crate) tls: Arc<rustls::ServerConfig>,
@@ -251,20 +268,39 @@ impl Hub {
         let library =
             Importer::open(dir, &worker, opts.import.clone()).map_err(HubError::Import)?;
         std::fs::create_dir_all(dir.join(STAGING))?;
-        Hub::from_parts(&identity, library, dir.join(STAGING), clock, opts)
+        let seal = match pme_identity::load_secret(&dir.join(SEAL_KEY))? {
+            Some((b, _)) => pme_keys::SealKey::from_secret(
+                b.as_slice()
+                    .try_into()
+                    .map_err(|_| HubError::Identity(pme_identity::Error::BadKeyFile))?,
+            ),
+            None => {
+                let k = pme_keys::SealKey::generate();
+                pme_identity::save_secret(&dir.join(SEAL_KEY), k.secret_bytes(), false)?;
+                k
+            }
+        };
+        Hub::from_parts(identity, seal, dir, library, dir.join(STAGING), clock, opts)
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn from_parts(
-        identity: &Identity,
+        identity: Identity,
+        seal: pme_keys::SealKey,
+        dir: &Path,
         library: Importer,
         staging: PathBuf,
         clock: Arc<dyn Clock>,
         opts: HubOptions,
     ) -> Result<Hub, HubError> {
-        let tls = pme_link::tls::server_config(identity)?;
+        let tls = pme_link::tls::server_config(&identity)?;
         Ok(Hub {
             inner: Arc::new(Inner {
                 fingerprint: identity.fingerprint(),
+                dir: dir.to_path_buf(),
+                identity,
+                seal,
+                backup_lock: Mutex::new(None),
                 tls,
                 clock,
                 opts,
@@ -530,6 +566,9 @@ impl Inner {
             ("GET", p::MANIFEST) => self.manifest(conn, &what, bearer, query),
             ("GET", p::TOMBSTONES) => self.tombstones(conn, &what, bearer),
             ("POST", p::CHECKPOINT) => self.checkpoint(conn, &what, bearer, body),
+            ("GET", p::BACKUP) => self.backup_info(conn, &what, bearer),
+            ("POST", p::BACKUP_KEY) => self.set_backup_key(conn, &what, bearer, body),
+            ("GET", p::RECEIPTS) => self.receipts(conn, &what, bearer, query),
             ("POST", p::INGEST) => self.offer(conn, &what, bearer, body),
             ("GET", x) if x.starts_with("/v1/ingest/") => {
                 self.ingest_status(conn, &what, bearer, &x["/v1/ingest/".len()..])
