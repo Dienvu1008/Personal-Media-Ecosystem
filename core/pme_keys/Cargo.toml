@@ -1,0 +1,19 @@
+[package]
+name = "pme_keys"
+version = "0.1.0"
+description = "K1 (increment 02.3): Recovery_Code, recovery KEK, backup master key KB, per-object data keys, key wrapping, sealing to a Hub key, and the PMEOBJ1 encrypted object format. RustCrypto, selected by ADR-026."
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+chacha20poly1305 = "=0.11.0"
+hkdf = "=0.13.0"
+sha2 = "0.11.3"
+x25519-dalek = { version = "=3.0.0", features = ["static_secrets", "zeroize"] }
+zeroize = { version = "1.9", features = ["derive"] }
+getrandom = "0.4"
+
+[lints]
+workspace = true
