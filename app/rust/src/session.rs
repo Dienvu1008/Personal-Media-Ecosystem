@@ -116,6 +116,8 @@ pub struct SyncProgressInfo {
     pub conflicts: i64,
     pub failed: i64,
     pub reconciled: bool,
+    /// Protection_Receipts received and verified in this run (02.3).
+    pub receipts: i64,
     pub finished: bool,
     /// Only in the last event: (file name, reason) of revisions not sent, at most 100.
     pub failures: Vec<FailedFile>,
@@ -130,6 +132,11 @@ pub struct AssetHubState {
     pub pending: u32,
     pub conflict: u32,
     pub local_only: u32,
+    /// Revisions with a verified Protection_Receipt: Standard, Hub copy and interim backup
+    /// copy, both verified (02.3, PR-3).
+    pub protected: u32,
+    /// Unix seconds of the newest of those receipts.
+    pub protected_at: Option<i64>,
     /// `active`, `trashed` or `tombstoned` as last seen; `None` before the first send.
     pub hub_state: Option<String>,
 }
@@ -298,6 +305,8 @@ fn writer_loop(mut imp: Importer, rx: Receiver<Cmd>) {
                         pending: s.pending,
                         conflict: s.conflict,
                         local_only: s.local_only,
+                        protected: s.protected,
+                        protected_at: s.protected_at,
                         hub_state: s.hub_state,
                     })
                 });
@@ -415,6 +424,7 @@ fn progress_info(
         conflicts: p.conflicts as i64,
         failed: p.failed as i64,
         reconciled: p.reconciled,
+        receipts: p.receipts as i64,
         finished: p.finished,
         failures: failures
             .iter()

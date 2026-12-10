@@ -37,6 +37,15 @@ class _HubViewState extends State<HubView> {
   bool _syncing = false;
   List<ConflictInfo> _conflicts = const [];
 
+  // "Protect my library" (02.3). `_step` is idle, disclosure, code or retype. The code is kept
+  // only while it is on screen and is dropped when the user moves on to typing it.
+  ProtectionStatus? _protection;
+  String? _protectionError;
+  String _step = 'idle';
+  bool _accepted = false;
+  String? _shownCode;
+  final _retype = TextEditingController();
+
   @override
   void initState() {
     super.initState();
@@ -51,6 +60,8 @@ class _HubViewState extends State<HubView> {
     _address.dispose();
     _code.dispose();
     _name.dispose();
+    _retype.dispose();
+    if (_step != 'idle') widget.hub.cancelProtection();
     super.dispose();
   }
 
@@ -62,6 +73,62 @@ class _HubViewState extends State<HubView> {
     _poll?.cancel();
     if (s.state == 'pending') {
       _poll = Timer.periodic(widget.pollEvery, (_) => _pollOnce());
+    }
+    if (s.state == 'paired' && _step == 'idle') _loadProtection();
+  }
+
+  Future<void> _loadProtection() async {
+    try {
+      final p = await widget.hub.protectionStatus();
+      if (mounted) {
+        setState(() {
+          _protection = p;
+          _protectionError = null;
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => _protectionError = '$e');
+    }
+  }
+
+  void _resetProtection() {
+    widget.hub.cancelProtection();
+    setState(() {
+      _step = 'idle';
+      _accepted = false;
+      _shownCode = null;
+      _retype.clear();
+      _protectionError = null;
+    });
+  }
+
+  Future<void> _showCode() async {
+    try {
+      final code = await widget.hub.startProtection(
+        disclosureAccepted: _accepted,
+      );
+      setState(() {
+        _shownCode = code;
+        _step = 'code';
+        _protectionError = null;
+      });
+    } catch (e) {
+      setState(() => _protectionError = '$e');
+    }
+  }
+
+  Future<void> _confirmCode() async {
+    setState(() => _protectionError = null);
+    try {
+      final p = await widget.hub.confirmProtection(_retype.text);
+      setState(() {
+        _protection = p;
+        _step = 'idle';
+        _accepted = false;
+        _retype.clear();
+      });
+    } catch (e) {
+      setState(() => _protectionError = '$e');
     }
   }
 
@@ -146,6 +213,158 @@ class _HubViewState extends State<HubView> {
     await _loadConflicts();
   }
 
+  List<Widget> _protectSection(BuildContext context) {
+    final p = _protection;
+    final title = Text(
+      'Protect my library',
+      style: Theme.of(context).textTheme.titleMedium,
+    );
+    final error = _protectionError == null
+        ? null
+        : Text(
+            _protectionError!,
+            key: const Key('protect-error'),
+            style: const TextStyle(color: Colors.red),
+          );
+    final cancel = TextButton(
+      key: const Key('protect-cancel'),
+      onPressed: _resetProtection,
+      child: const Text('Cancel'),
+    );
+    List<Widget> body;
+    if (_step == 'disclosure') {
+      body = [
+        Text(
+          widget.hub.protectionDisclosure(),
+          key: const Key('protect-disclosure'),
+        ),
+        CheckboxListTile(
+          key: const Key('protect-accept'),
+          value: _accepted,
+          onChanged: (v) => setState(() => _accepted = v ?? false),
+          title: const Text('I understand'),
+          controlAffinity: ListTileControlAffinity.leading,
+        ),
+        Wrap(
+          spacing: 8,
+          children: [
+            FilledButton(
+              key: const Key('protect-show-code'),
+              onPressed: _accepted ? _showCode : null,
+              child: const Text('Show my Recovery_Code'),
+            ),
+            cancel,
+          ],
+        ),
+      ];
+    } else if (_step == 'code') {
+      body = [
+        const Text(
+          'This is your Recovery_Code. It is shown only this once. Write it down and keep it '
+          'in two separate safe places. With the Hub\'s backup, it is the only way to read your '
+          'backup copies if the Hub is lost.',
+        ),
+        const SizedBox(height: 8),
+        SelectableText(
+          _shownCode ?? '',
+          key: const Key('protect-code'),
+          style: const TextStyle(
+            fontFamily: 'monospace',
+            fontSize: 20,
+            letterSpacing: 1.2,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          children: [
+            FilledButton(
+              key: const Key('protect-wrote-it'),
+              onPressed: () => setState(() {
+                _shownCode = null;
+                _step = 'retype';
+              }),
+              child: const Text('I wrote it down'),
+            ),
+            cancel,
+          ],
+        ),
+      ];
+    } else if (_step == 'retype') {
+      body = [
+        const Text(
+          'Type the Recovery_Code from what you wrote down. Dashes, spaces and capitals do '
+          'not matter.',
+        ),
+        TextField(
+          key: const Key('protect-retype'),
+          controller: _retype,
+          autocorrect: false,
+          enableSuggestions: false,
+          decoration: const InputDecoration(labelText: 'Recovery_Code'),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          children: [
+            FilledButton(
+              key: const Key('protect-confirm'),
+              onPressed: _confirmCode,
+              child: const Text('Turn on protection'),
+            ),
+            cancel,
+          ],
+        ),
+      ];
+    } else if (p == null) {
+      body = [if (error == null) const Text('Checking the Hub…')];
+    } else if (p.state == 'enabled') {
+      body = [
+        Text(
+          'Protection is on. Backup key ${p.keyId ?? ''}.',
+          key: const Key('protect-enabled'),
+        ),
+        Text(
+          p.message ??
+              'An item is Protected (Standard) when the Hub has verified its copy and its '
+                  'encrypted interim backup copy and this device holds the Hub\'s signed receipt.',
+        ),
+      ];
+    } else if (p.state == 'ready') {
+      body = [
+        const Text(
+          'The Hub has a backup target that qualifies. Turn on protection to send new items: '
+          'the Hub accepts them only when it can back them up.',
+        ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: FilledButton.icon(
+            key: const Key('protect-start'),
+            onPressed: () => setState(() {
+              _step = 'disclosure';
+              _accepted = false;
+              _protectionError = null;
+            }),
+            icon: const Icon(Icons.lock_outline),
+            label: const Text('Protect my library'),
+          ),
+        ),
+      ];
+    } else {
+      body = [
+        Text(
+          p.message ?? 'The Hub has no backup target that qualifies yet.',
+          key: const Key('protect-no-target'),
+        ),
+        const Text(
+          'Until then the Hub accepts no new items, so that nothing valuable sits on one '
+          'copy only.',
+        ),
+      ];
+    }
+    return [const Divider(height: 32), title, ...body, ?error];
+  }
+
   List<Widget> _sendSection(BuildContext context) {
     final p = _sync;
     return [
@@ -156,8 +375,9 @@ class _HubViewState extends State<HubView> {
       ),
       const Text(
         'Photos and videos are copied to the Hub and stay on this device. Vault items stay '
-        'on this device until encryption exists. Being at the Hub does not mean protected: '
-        'that needs a verified backup, which comes in a later version.',
+        'on this device until Vault encryption exists. Being at the Hub does not mean '
+        'protected: an item is Protected when the Hub has verified its copy and its encrypted '
+        'backup copy, and this device holds the Hub\'s signed receipt.',
       ),
       const SizedBox(height: 8),
       Align(
@@ -176,7 +396,8 @@ class _HubViewState extends State<HubView> {
         ),
         Text(
           '${p.done} of ${p.total} · at the Hub now ${p.committed} · '
-          'not sent ${p.failed} · to decide ${p.conflicts}',
+          'not sent ${p.failed} · to decide ${p.conflicts} · '
+          'newly protected ${p.receipts}',
           key: const Key('hub-send-count'),
         ),
         if (p.reconciled)
@@ -348,6 +569,7 @@ class _HubViewState extends State<HubView> {
         label: const Text('Check the connection'),
       ),
     ),
+    ..._protectSection(context),
     if (widget.library != null) ..._sendSection(context),
   ];
 

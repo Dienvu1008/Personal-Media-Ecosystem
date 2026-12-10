@@ -384,8 +384,8 @@ fn a12_nothing_is_written_before_the_code_is_confirmed_and_no_key_bytes_are_stor
             .catalog()
             .asset_sync_state(&asset)
             .unwrap()
-            .protected,
-        1
+            .protected_at,
+        Some(T0)
     );
     assert_eq!(dev.sync().unwrap().progress.receipts, 0, "kept once");
 

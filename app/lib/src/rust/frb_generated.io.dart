@@ -15,6 +15,7 @@ import 'hub.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated_io.dart';
 
+import 'protect.dart';
 import 'session.dart';
 
 abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
@@ -109,6 +110,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PostureInfo dco_decode_posture_info(dynamic raw);
+
+  @protected
+  ProtectionStatus dco_decode_protection_status(dynamic raw);
 
   @protected
   RevisionInfo dco_decode_revision_info(dynamic raw);
@@ -229,6 +233,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PostureInfo sse_decode_posture_info(SseDeserializer deserializer);
+
+  @protected
+  ProtectionStatus sse_decode_protection_status(SseDeserializer deserializer);
 
   @protected
   RevisionInfo sse_decode_revision_info(SseDeserializer deserializer);
@@ -376,6 +383,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_posture_info(PostureInfo self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_protection_status(
+    ProtectionStatus self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_revision_info(RevisionInfo self, SseSerializer serializer);

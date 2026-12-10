@@ -16,6 +16,7 @@ import 'hub.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+import 'protect.dart';
 import 'session.dart';
 
 /// Main entrypoint of the Rust API
@@ -73,7 +74,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 1469185415;
+  int get rustContentHash => -1377882586;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -100,9 +101,15 @@ abstract class RustLibApi extends BaseApi {
 
   Future<void> crateApiHubCancelPairing();
 
+  void crateApiHubCancelProtection();
+
   Future<HubStatus> crateApiHubCheckHubConnection();
 
   Future<void> crateApiLibraryCloseLibrary();
+
+  Future<ProtectionStatus> crateApiHubConfirmProtection({
+    required String typed,
+  });
 
   String crateApiHubDefaultDeviceName();
 
@@ -123,6 +130,10 @@ abstract class RustLibApi extends BaseApi {
 
   Future<PostureInfo> crateApiLibraryPosture();
 
+  String crateApiHubProtectionDisclosure();
+
+  Future<ProtectionStatus> crateApiHubProtectionStatus();
+
   Future<BigInt> crateApiLibraryResolveConflict({
     required String assetId,
     required bool sendAsNew,
@@ -136,6 +147,8 @@ abstract class RustLibApi extends BaseApi {
     required String assetId,
     required String privacy,
   });
+
+  Future<String> crateApiHubStartProtection({required bool disclosureAccepted});
 
   Future<List<ConflictInfo>> crateApiLibrarySyncConflicts();
 
@@ -283,6 +296,28 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "cancel_pairing", argNames: []);
 
   @override
+  void crateApiHubCancelProtection() {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 5)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiHubCancelProtectionConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiHubCancelProtectionConstMeta =>
+      const TaskConstMeta(debugName: "cancel_protection", argNames: []);
+
+  @override
   Future<HubStatus> crateApiHubCheckHubConnection() {
     return handler.executeNormal(
       NormalTask(
@@ -291,7 +326,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 5,
+            funcId: 6,
             port: port_,
           );
         },
@@ -318,7 +353,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 6,
+            funcId: 7,
             port: port_,
           );
         },
@@ -337,12 +372,42 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "close_library", argNames: []);
 
   @override
+  Future<ProtectionStatus> crateApiHubConfirmProtection({
+    required String typed,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(typed, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 8,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_protection_status,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiHubConfirmProtectionConstMeta,
+        argValues: [typed],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiHubConfirmProtectionConstMeta =>
+      const TaskConstMeta(debugName: "confirm_protection", argNames: ["typed"]);
+
+  @override
   String crateApiHubDefaultDeviceName() {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 7)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 9)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -367,7 +432,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 8,
+            funcId: 10,
             port: port_,
           );
         },
@@ -398,7 +463,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 9,
+              funcId: 11,
               port: port_,
             );
           },
@@ -430,7 +495,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 10,
+            funcId: 12,
             port: port_,
           );
         },
@@ -454,7 +519,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 11)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 13)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_opt_String,
@@ -484,7 +549,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 12,
+            funcId: 14,
             port: port_,
           );
         },
@@ -513,7 +578,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 13,
+            funcId: 15,
             port: port_,
           );
         },
@@ -540,7 +605,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 14,
+            funcId: 16,
             port: port_,
           );
         },
@@ -559,6 +624,55 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "posture", argNames: []);
 
   @override
+  String crateApiHubProtectionDisclosure() {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 17)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiHubProtectionDisclosureConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiHubProtectionDisclosureConstMeta =>
+      const TaskConstMeta(debugName: "protection_disclosure", argNames: []);
+
+  @override
+  Future<ProtectionStatus> crateApiHubProtectionStatus() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 18,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_protection_status,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiHubProtectionStatusConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiHubProtectionStatusConstMeta =>
+      const TaskConstMeta(debugName: "protection_status", argNames: []);
+
+  @override
   Future<BigInt> crateApiLibraryResolveConflict({
     required String assetId,
     required bool sendAsNew,
@@ -572,7 +686,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 15,
+            funcId: 19,
             port: port_,
           );
         },
@@ -605,7 +719,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 16,
+            funcId: 20,
             port: port_,
           );
         },
@@ -637,7 +751,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 17,
+            funcId: 21,
             port: port_,
           );
         },
@@ -658,6 +772,38 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
+  Future<String> crateApiHubStartProtection({
+    required bool disclosureAccepted,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_bool(disclosureAccepted, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 22,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiHubStartProtectionConstMeta,
+        argValues: [disclosureAccepted],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiHubStartProtectionConstMeta => const TaskConstMeta(
+    debugName: "start_protection",
+    argNames: ["disclosureAccepted"],
+  );
+
+  @override
   Future<List<ConflictInfo>> crateApiLibrarySyncConflicts() {
     return handler.executeNormal(
       NormalTask(
@@ -666,7 +812,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 18,
+            funcId: 23,
             port: port_,
           );
         },
@@ -696,7 +842,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 19,
+              funcId: 24,
               port: port_,
             );
           },
@@ -730,7 +876,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 20,
+            funcId: 25,
             port: port_,
           );
         },
@@ -780,8 +926,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   AssetHubState dco_decode_asset_hub_state(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 7)
-      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    if (arr.length != 9)
+      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
     return AssetHubState(
       privacy: dco_decode_String(arr[0]),
       revisions: dco_decode_u_32(arr[1]),
@@ -789,7 +935,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       pending: dco_decode_u_32(arr[3]),
       conflict: dco_decode_u_32(arr[4]),
       localOnly: dco_decode_u_32(arr[5]),
-      hubState: dco_decode_opt_String(arr[6]),
+      protected: dco_decode_u_32(arr[6]),
+      protectedAt: dco_decode_opt_box_autoadd_i_64(arr[7]),
+      hubState: dco_decode_opt_String(arr[8]),
     );
   }
 
@@ -993,6 +1141,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ProtectionStatus dco_decode_protection_status(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return ProtectionStatus(
+      state: dco_decode_String(arr[0]),
+      keyId: dco_decode_opt_String(arr[1]),
+      message: dco_decode_opt_String(arr[2]),
+    );
+  }
+
+  @protected
   RevisionInfo dco_decode_revision_info(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -1012,8 +1173,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   SyncProgressInfo dco_decode_sync_progress_info(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 9)
-      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+    if (arr.length != 10)
+      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
     return SyncProgressInfo(
       total: dco_decode_i_64(arr[0]),
       done: dco_decode_i_64(arr[1]),
@@ -1022,8 +1183,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       conflicts: dco_decode_i_64(arr[4]),
       failed: dco_decode_i_64(arr[5]),
       reconciled: dco_decode_bool(arr[6]),
-      finished: dco_decode_bool(arr[7]),
-      failures: dco_decode_list_failed_file(arr[8]),
+      receipts: dco_decode_i_64(arr[7]),
+      finished: dco_decode_bool(arr[8]),
+      failures: dco_decode_list_failed_file(arr[9]),
     );
   }
 
@@ -1138,6 +1300,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_pending = sse_decode_u_32(deserializer);
     var var_conflict = sse_decode_u_32(deserializer);
     var var_localOnly = sse_decode_u_32(deserializer);
+    var var_protected = sse_decode_u_32(deserializer);
+    var var_protectedAt = sse_decode_opt_box_autoadd_i_64(deserializer);
     var var_hubState = sse_decode_opt_String(deserializer);
     return AssetHubState(
       privacy: var_privacy,
@@ -1146,6 +1310,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       pending: var_pending,
       conflict: var_conflict,
       localOnly: var_localOnly,
+      protected: var_protected,
+      protectedAt: var_protectedAt,
       hubState: var_hubState,
     );
   }
@@ -1425,6 +1591,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ProtectionStatus sse_decode_protection_status(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_state = sse_decode_String(deserializer);
+    var var_keyId = sse_decode_opt_String(deserializer);
+    var var_message = sse_decode_opt_String(deserializer);
+    return ProtectionStatus(
+      state: var_state,
+      keyId: var_keyId,
+      message: var_message,
+    );
+  }
+
+  @protected
   RevisionInfo sse_decode_revision_info(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_revisionNumber = sse_decode_u_32(deserializer);
@@ -1453,6 +1632,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_conflicts = sse_decode_i_64(deserializer);
     var var_failed = sse_decode_i_64(deserializer);
     var var_reconciled = sse_decode_bool(deserializer);
+    var var_receipts = sse_decode_i_64(deserializer);
     var var_finished = sse_decode_bool(deserializer);
     var var_failures = sse_decode_list_failed_file(deserializer);
     return SyncProgressInfo(
@@ -1463,6 +1643,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       conflicts: var_conflicts,
       failed: var_failed,
       reconciled: var_reconciled,
+      receipts: var_receipts,
       finished: var_finished,
       failures: var_failures,
     );
@@ -1612,6 +1793,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_u_32(self.pending, serializer);
     sse_encode_u_32(self.conflict, serializer);
     sse_encode_u_32(self.localOnly, serializer);
+    sse_encode_u_32(self.protected, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.protectedAt, serializer);
     sse_encode_opt_String(self.hubState, serializer);
   }
 
@@ -1844,6 +2027,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_protection_status(
+    ProtectionStatus self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.state, serializer);
+    sse_encode_opt_String(self.keyId, serializer);
+    sse_encode_opt_String(self.message, serializer);
+  }
+
+  @protected
   void sse_encode_revision_info(RevisionInfo self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_32(self.revisionNumber, serializer);
@@ -1867,6 +2061,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_64(self.conflicts, serializer);
     sse_encode_i_64(self.failed, serializer);
     sse_encode_bool(self.reconciled, serializer);
+    sse_encode_i_64(self.receipts, serializer);
     sse_encode_bool(self.finished, serializer);
     sse_encode_list_failed_file(self.failures, serializer);
   }

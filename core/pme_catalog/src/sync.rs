@@ -417,6 +417,8 @@ pub struct AssetSyncState {
     pub local_only: u32,
     /// Revisions with a verified Protection_Receipt (02.3).
     pub protected: u32,
+    /// The newest issue time (Unix seconds) of those receipts.
+    pub protected_at: Option<i64>,
     /// `active`, `trashed` or `tombstoned` as last seen in the manifest.
     pub hub_state: Option<String>,
 }
@@ -491,19 +493,26 @@ pub(crate) fn asset_sync_state(conn: &Connection, asset_id: &str) -> Result<Asse
     let mut s = AssetSyncState::default();
     let mut stmt = conn.prepare(
         "SELECT ifnull(o.state, 'none'), EXISTS(SELECT 1 FROM held_receipt h
+                 WHERE h.hub_revision_id = o.hub_revision_id),
+                (SELECT json_extract(h.receipt, '$.issued_at') FROM held_receipt h
                  WHERE h.hub_revision_id = o.hub_revision_id)
          FROM media_revision r
          LEFT JOIN sync_offer o ON o.revision_id = r.revision_id
          WHERE r.asset_id = ?1",
     )?;
     let rows = stmt.query_map([asset_id], |r| {
-        Ok((r.get::<_, String>(0)?, r.get::<_, bool>(1)?))
+        Ok((
+            r.get::<_, String>(0)?,
+            r.get::<_, bool>(1)?,
+            r.get::<_, Option<i64>>(2)?,
+        ))
     })?;
     for row in rows {
         s.revisions += 1;
-        let (state, protected) = row?;
+        let (state, protected, issued) = row?;
         if protected {
             s.protected += 1;
+            s.protected_at = s.protected_at.max(issued);
         }
         match state.as_str() {
             "committed" => s.committed += 1,

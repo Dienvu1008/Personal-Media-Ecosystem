@@ -16,6 +16,7 @@ crate-type = ["cdylib", "staticlib", "rlib"]
 flutter_rust_bridge = "=2.13.0"
 pme_browse = { path = "../../core/pme_browse" }
 pme_link = { path = "../../core/pme_link" }
+pme_keys = { path = "../../core/pme_keys" }
 
 [target.'cfg(any(windows, target_os = "linux"))'.dependencies]
 pme_import = { path = "../../core/pme_import" }

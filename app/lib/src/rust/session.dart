@@ -16,6 +16,13 @@ class AssetHubState {
   final int conflict;
   final int localOnly;
 
+  /// Revisions with a verified Protection_Receipt: Standard, Hub copy and interim backup
+  /// copy, both verified (02.3, PR-3).
+  final int protected;
+
+  /// Unix seconds of the newest of those receipts.
+  final PlatformInt64? protectedAt;
+
   /// `active`, `trashed` or `tombstoned` as last seen; `None` before the first send.
   final String? hubState;
 
@@ -26,6 +33,8 @@ class AssetHubState {
     required this.pending,
     required this.conflict,
     required this.localOnly,
+    required this.protected,
+    this.protectedAt,
     this.hubState,
   });
 
@@ -37,6 +46,8 @@ class AssetHubState {
       pending.hashCode ^
       conflict.hashCode ^
       localOnly.hashCode ^
+      protected.hashCode ^
+      protectedAt.hashCode ^
       hubState.hashCode;
 
   @override
@@ -50,6 +61,8 @@ class AssetHubState {
           pending == other.pending &&
           conflict == other.conflict &&
           localOnly == other.localOnly &&
+          protected == other.protected &&
+          protectedAt == other.protectedAt &&
           hubState == other.hubState;
 }
 
@@ -308,6 +321,9 @@ class SyncProgressInfo {
   final PlatformInt64 conflicts;
   final PlatformInt64 failed;
   final bool reconciled;
+
+  /// Protection_Receipts received and verified in this run (02.3).
+  final PlatformInt64 receipts;
   final bool finished;
 
   /// Only in the last event: (file name, reason) of revisions not sent, at most 100.
@@ -321,6 +337,7 @@ class SyncProgressInfo {
     required this.conflicts,
     required this.failed,
     required this.reconciled,
+    required this.receipts,
     required this.finished,
     required this.failures,
   });
@@ -334,6 +351,7 @@ class SyncProgressInfo {
       conflicts.hashCode ^
       failed.hashCode ^
       reconciled.hashCode ^
+      receipts.hashCode ^
       finished.hashCode ^
       failures.hashCode;
 
@@ -349,6 +367,7 @@ class SyncProgressInfo {
           conflicts == other.conflicts &&
           failed == other.failed &&
           reconciled == other.reconciled &&
+          receipts == other.receipts &&
           finished == other.finished &&
           failures == other.failures;
 }

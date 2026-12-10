@@ -5,6 +5,7 @@
 
 import '../frb_generated.dart';
 import '../hub.dart';
+import '../protect.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
@@ -31,3 +32,22 @@ Future<void> cancelPairing() => RustLib.instance.api.crateApiHubCancelPairing();
 
 Future<HubStatus> checkHubConnection() =>
     RustLib.instance.api.crateApiHubCheckHubConnection();
+
+/// The loss disclosure shown before protection is turned on (key-management 8.2).
+String protectionDisclosure() =>
+    RustLib.instance.api.crateApiHubProtectionDisclosure();
+
+Future<ProtectionStatus> protectionStatus() =>
+    RustLib.instance.api.crateApiHubProtectionStatus();
+
+/// Returns the Recovery_Code to show once, after the disclosure was accepted.
+Future<String> startProtection({required bool disclosureAccepted}) => RustLib
+    .instance
+    .api
+    .crateApiHubStartProtection(disclosureAccepted: disclosureAccepted);
+
+/// The code typed again; when it matches, the backup key is made and sent to the Hub.
+Future<ProtectionStatus> confirmProtection({required String typed}) =>
+    RustLib.instance.api.crateApiHubConfirmProtection(typed: typed);
+
+void cancelProtection() => RustLib.instance.api.crateApiHubCancelProtection();
