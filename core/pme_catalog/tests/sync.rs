@@ -152,7 +152,7 @@ fn count(db: &PathBuf, table: &str) -> i64 {
 fn a_repeated_operation_returns_its_outcome_and_creates_nothing() {
     let d = Dir::new();
     let mut w = CatalogWriter::open(&d.db()).unwrap();
-    assert_eq!(w.schema_version().unwrap().to_string(), "1.4");
+    assert_eq!(w.schema_version().unwrap().to_string(), "1.5");
     let dev = device(&mut w, 1);
     let op = hex(1, 32);
     let hash = hex(0xaa, 64);
@@ -675,7 +675,8 @@ fn a_1_3_catalog_is_upgraded_to_1_4_and_keeps_its_devices() {
     drop(w);
     let raw = Connection::open(d.db()).unwrap();
     raw.execute_batch(
-        "DROP TABLE hub_asset; DROP TABLE sync_offer; DROP TABLE sync_change; DROP TABLE tombstone;
+        "DROP TABLE held_receipt; DROP TABLE protection_receipt; DROP TABLE backup_run; DROP TABLE backup_object; DROP TABLE backup_key; DROP TABLE backup_target;
+         DROP TABLE hub_asset; DROP TABLE sync_offer; DROP TABLE sync_change; DROP TABLE tombstone;
          DROP TABLE ingest_operation; DROP TABLE offline_period;
          DROP TRIGGER device_class_fixed; DROP TRIGGER device_checkpoint_forward;
          ALTER TABLE device DROP COLUMN reconcile_required;
@@ -687,7 +688,7 @@ fn a_1_3_catalog_is_upgraded_to_1_4_and_keeps_its_devices() {
     .unwrap();
     drop(raw);
     let w = CatalogWriter::open(&d.db()).unwrap();
-    assert_eq!(w.schema_version().unwrap().to_string(), "1.4");
+    assert_eq!(w.schema_version().unwrap().to_string(), "1.5");
     let rec = w.device(&dev).unwrap().unwrap();
     assert_eq!(rec.device_class, "desktop");
     assert_eq!(rec.checkpoint_seq, 0);

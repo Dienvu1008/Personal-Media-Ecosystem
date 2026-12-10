@@ -12,7 +12,9 @@
 
 mod store;
 
-pub use store::{KeyProtection, load, load_or_create, platform_protection, save_new};
+pub use store::{
+    KeyProtection, load, load_or_create, load_secret, platform_protection, save_new, save_secret,
+};
 
 use sha2::{Digest, Sha256};
 use std::fmt;
@@ -207,6 +209,21 @@ impl Identity {
     /// The self-signed certificate presented in the TLS handshake.
     pub fn certificate_der(&self) -> &[u8] {
         &self.cert_der
+    }
+
+    /// An Ed25519 signature over `msg` with KI (used by the Hub for Protection_Receipts).
+    pub fn sign(&self, msg: &[u8]) -> Result<Vec<u8>> {
+        use rcgen::SigningKey;
+        let key = rcgen::KeyPair::try_from(self.pkcs8.as_slice())?;
+        Ok(key.sign(msg)?)
+    }
+
+    /// The 32-byte Ed25519 public key (the last 32 bytes of the SubjectPublicKeyInfo).
+    pub fn public_key(&self) -> Result<[u8; 32]> {
+        let spki = spki_of_certificate(&self.cert_der)?;
+        spki.get(spki.len().saturating_sub(32)..)
+            .and_then(|s| s.try_into().ok())
+            .ok_or(Error::BadCertificate)
     }
 
     /// The PKCS#8 private key, for the TLS configuration and for storage only.

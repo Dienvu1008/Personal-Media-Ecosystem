@@ -61,7 +61,7 @@ fn rows(c: &Connection, table: &str) -> i64 {
 
 #[test]
 fn schema_version_is_defined_once_and_stored() {
-    assert_eq!(SCHEMA_VERSION.to_string(), "1.4");
+    assert_eq!(SCHEMA_VERSION.to_string(), "1.5");
     let d = Dir::new();
     let w = CatalogWriter::open(&d.db()).unwrap();
     assert_eq!(w.schema_version().unwrap(), SCHEMA_VERSION);
@@ -117,7 +117,7 @@ fn foreign_and_newer_files_are_refused_and_left_untouched() {
     assert_eq!(std::fs::read(&junk).unwrap(), before);
 
     // A catalog from a newer MAJOR or MINOR version.
-    for newer in ["2.0", "1.5", "garbage"] {
+    for newer in ["2.0", "1.6", "garbage"] {
         let p = d.0.join(format!("v{newer}.db"));
         drop(CatalogWriter::open(&p).unwrap());
         raw(&p)

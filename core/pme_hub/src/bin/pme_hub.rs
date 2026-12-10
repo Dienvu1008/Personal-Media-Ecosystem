@@ -47,7 +47,12 @@ fn usage() -> ExitCode {
   \
            asset hide|unhide <asset-id>   Privacy_Class Hidden or Normal
   \
-           config offline-period <desktop|phone> [days]"
+           config offline-period <desktop|phone> [days]
+  backup configure --endpoint <http://host:port> --bucket <b> --access-key <k> [--region <r>] [--create-bucket]
+                                 secret key from PME_S3_SECRET_KEY
+  backup check | run | verify | status
+  restore --endpoint <e> --bucket <b> --access-key <k> [--region <r>] --to <empty folder>
+                                 needs no running Hub; Recovery_Code on standard input"
     );
     ExitCode::from(2)
 }
@@ -177,6 +182,50 @@ fn show(req: &AdminRequest, resp: &AdminResponse) -> ExitCode {
             s(r, "class"),
             r["days"]
         ),
+        AdminRequest::BackupConfigure { .. } | AdminRequest::BackupCheck => {
+            if r["qualified"].as_bool() == Some(true) {
+                println!("The Interim_Backup target qualifies.");
+            } else {
+                println!("The Interim_Backup target does NOT qualify; ingestion stays off:");
+                for f in r["findings"].as_array().cloned().unwrap_or_default() {
+                    println!("  - {}", f.as_str().unwrap_or(""));
+                }
+            }
+        }
+        AdminRequest::BackupRun => println!(
+            "Run {}: {} objects written and verified ({} bytes), {} Protection_Receipts issued.",
+            s(r, "run_id"),
+            r["objects_written"],
+            r["bytes_written"],
+            r["receipts_issued"]
+        ),
+        AdminRequest::BackupVerify => println!(
+            "Read back: {} copies verified, {} failed.",
+            r["verified"], r["failed"]
+        ),
+        AdminRequest::BackupStatus => {
+            println!(
+                "Target: {} {}",
+                r["endpoint"].as_str().unwrap_or("(none)"),
+                r["bucket"].as_str().unwrap_or("")
+            );
+            println!(
+                "Qualified: {} ({})",
+                r["qualified"],
+                r["check_result"].as_str().unwrap_or("not checked")
+            );
+            println!(
+                "Backup key: {}",
+                r["key_id"]
+                    .as_str()
+                    .unwrap_or("not set (confirm a Recovery_Code in the app)")
+            );
+            println!(
+                "Copies: {} ({} verified). Protection_Receipts: {}.",
+                r["objects"], r["verified"], r["receipts"]
+            );
+            println!("This is an interim copy: restore tested, never 'validated'.");
+        }
         AdminRequest::Revoke { device_id, .. } => println!(
             "Device {device_id} revoked (revocation list version {}).",
             r.get("revocation_list_version")
@@ -230,6 +279,25 @@ fn serve(dir: PathBuf, listen: &str) -> ExitCode {
     println!("Hub listening on {}", running.address);
     println!("Hub fingerprint: {}", fp.grouped());
     println!("Data folder: {}", dir.display());
+    // The Interim_Backup runs every 10 minutes once it is configured and has a key.
+    {
+        let hub = hub.clone();
+        std::thread::spawn(move || {
+            loop {
+                std::thread::sleep(std::time::Duration::from_secs(600));
+                let Ok(s) = hub.backup_status() else { continue };
+                if s.configured && s.key_id.is_some() {
+                    match hub.backup_run() {
+                        Ok(r) => println!(
+                            "backup run {}: {} objects, {} receipts",
+                            r.run_id, r.objects_written, r.receipts_issued
+                        ),
+                        Err(e) => eprintln!("backup run failed: {e}"),
+                    }
+                }
+            }
+        });
+    }
     #[cfg(unix)]
     {
         let result = running
@@ -250,6 +318,103 @@ fn serve(dir: PathBuf, listen: &str) -> ExitCode {
     }
     #[allow(unreachable_code)]
     ExitCode::SUCCESS
+}
+
+/// Options of `backup configure` and `restore`.
+struct Opts {
+    endpoint: String,
+    region: String,
+    bucket: String,
+    access_key: String,
+    create: bool,
+    to: Option<PathBuf>,
+}
+
+impl Opts {
+    fn parse(a: &[&str]) -> Option<Opts> {
+        let mut o = Opts {
+            endpoint: String::new(),
+            region: "us-east-1".into(),
+            bucket: String::new(),
+            access_key: String::new(),
+            create: false,
+            to: None,
+        };
+        let mut i = 0;
+        while i < a.len() {
+            let v = a.get(i + 1).map(|s| s.to_string());
+            match a[i] {
+                "--create-bucket" => {
+                    o.create = true;
+                    i += 1;
+                    continue;
+                }
+                "--endpoint" => o.endpoint = v?,
+                "--region" => o.region = v?,
+                "--bucket" => o.bucket = v?,
+                "--access-key" => o.access_key = v?,
+                "--to" => o.to = Some(PathBuf::from(v?)),
+                _ => return None,
+            }
+            i += 2;
+        }
+        (!o.endpoint.is_empty() && !o.bucket.is_empty() && !o.access_key.is_empty()).then_some(o)
+    }
+}
+
+/// The target's secret key is read from `PME_S3_SECRET_KEY`, never from the command line, so it
+/// stays out of shell history and process lists.
+fn secret_from_env() -> Option<String> {
+    match std::env::var("PME_S3_SECRET_KEY") {
+        Ok(s) if !s.is_empty() => Some(s),
+        _ => {
+            eprintln!("error: set PME_S3_SECRET_KEY to the target's secret key");
+            None
+        }
+    }
+}
+
+/// `pme_hub restore`: needs no Hub. The Recovery_Code is read from standard input.
+fn restore(rest: &[&str]) -> ExitCode {
+    let Some(o) = Opts::parse(rest) else {
+        return usage();
+    };
+    let Some(to) = o.to.clone() else {
+        eprintln!("error: restore needs --to <empty folder>");
+        return ExitCode::from(2);
+    };
+    let Some(secret) = secret_from_env() else {
+        return ExitCode::from(2);
+    };
+    eprintln!("Type the Recovery_Code and press Enter:");
+    let mut code = String::new();
+    if std::io::stdin().read_line(&mut code).is_err() {
+        return ExitCode::FAILURE;
+    }
+    let cfg = pme_hub::s3::S3Config {
+        endpoint: o.endpoint,
+        region: o.region,
+        bucket: o.bucket,
+        access_key: o.access_key,
+        secret_key: secret,
+    };
+    match pme_hub::backup::restore(cfg, code.trim(), &to) {
+        Ok(r) => {
+            println!("{}", r.statement);
+            for f in &r.failures {
+                println!("  failed: {f}");
+            }
+            if r.failures.is_empty() {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::FAILURE
+            }
+        }
+        Err(e) => {
+            eprintln!("error: {e}");
+            ExitCode::FAILURE
+        }
+    }
 }
 
 fn fingerprint(dir: &std::path::Path) -> ExitCode {
@@ -339,6 +504,30 @@ fn main() -> ExitCode {
             ),
             _ => usage(),
         },
+        ["backup", "configure", rest @ ..] => {
+            let Some(o) = Opts::parse(rest) else {
+                return usage();
+            };
+            let Some(secret) = secret_from_env() else {
+                return ExitCode::from(2);
+            };
+            admin(
+                &dir,
+                AdminRequest::BackupConfigure {
+                    endpoint: o.endpoint,
+                    region: o.region,
+                    bucket: o.bucket,
+                    access_key: o.access_key,
+                    secret_key: secret,
+                    create: o.create,
+                },
+            )
+        }
+        ["backup", "check"] => admin(&dir, AdminRequest::BackupCheck),
+        ["backup", "run"] => admin(&dir, AdminRequest::BackupRun),
+        ["backup", "verify"] => admin(&dir, AdminRequest::BackupVerify),
+        ["backup", "status"] => admin(&dir, AdminRequest::BackupStatus),
+        ["restore", rest @ ..] => restore(rest),
         ["revoke", id, reason] => admin(
             &dir,
             AdminRequest::Revoke {

@@ -26,6 +26,7 @@ serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0"
 sha2 = "0.11.3"
 hmac = "0.13.0"
+zeroize = "1.9"
 pme_keys = { path = "../pme_keys" }
 getrandom = "0.4"
 

@@ -175,3 +175,37 @@ fn unix_key_file_is_owner_only_and_an_open_one_is_refused() {
     ));
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+#[test]
+fn secret_files_round_trip_replace_and_stay_apart_from_identity_files() {
+    let dir = scratch("secret");
+    let path = dir.join("hub-secret.key");
+    assert!(pme_identity::load_secret(&path).unwrap().is_none());
+    pme_identity::save_secret(&path, b"first secret", false).unwrap();
+    assert!(matches!(
+        pme_identity::save_secret(&path, b"other", false),
+        Err(Error::AlreadyExists)
+    ));
+    assert_eq!(
+        pme_identity::load_secret(&path).unwrap().unwrap().0,
+        b"first secret"
+    );
+    pme_identity::save_secret(&path, b"second", true).unwrap();
+    assert_eq!(
+        pme_identity::load_secret(&path).unwrap().unwrap().0,
+        b"second"
+    );
+    let bytes = std::fs::read(&path).unwrap();
+    if cfg!(windows) {
+        assert!(
+            !bytes.windows(6).any(|w| w == b"second"),
+            "protected by DPAPI"
+        );
+    }
+    // A secret file is not an identity file, and the other way round.
+    assert!(load(&path).is_err());
+    let id_path = dir.join("identity.key");
+    save_new(&id_path, &Identity::generate().unwrap()).unwrap();
+    assert!(pme_identity::load_secret(&id_path).is_err());
+    std::fs::remove_dir_all(&dir).unwrap();
+}

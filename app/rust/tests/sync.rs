@@ -23,6 +23,7 @@ fn send_a_library_to_the_hub_through_the_app_calls() {
 
     let opts = HubOptions {
         worker: Some(root.join("no-worker")),
+        require_interim_backup: false,
         ..HubOptions::default()
     };
     let hub = Hub::open(&root.join("hub"), Arc::new(SystemClock), opts).unwrap();

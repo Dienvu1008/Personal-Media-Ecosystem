@@ -51,6 +51,19 @@ pub enum AdminRequest {
         class: String,
         days: Option<i64>,
     },
+    /// Records the Interim_Backup target and credential, optionally creates the bucket, checks it.
+    BackupConfigure {
+        endpoint: String,
+        region: String,
+        bucket: String,
+        access_key: String,
+        secret_key: String,
+        create: bool,
+    },
+    BackupCheck,
+    BackupRun,
+    BackupVerify,
+    BackupStatus,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -190,6 +203,50 @@ impl Hub {
                     Err(e) => err(e),
                 },
                 None => err("privacy must be Normal, Hidden or Vault"),
+            },
+            AdminRequest::BackupConfigure {
+                endpoint,
+                region,
+                bucket,
+                access_key,
+                secret_key,
+                create,
+            } => match self.backup_configure(
+                endpoint, region, bucket, access_key, secret_key, *create, actor,
+            ) {
+                Ok(r) => ok(json!({ "qualified": r.qualified, "findings": r.findings })),
+                Err(e) => err(e),
+            },
+            AdminRequest::BackupCheck => match self.backup_check() {
+                Ok(r) => ok(json!({ "qualified": r.qualified, "findings": r.findings })),
+                Err(e) => err(e),
+            },
+            AdminRequest::BackupRun => match self.backup_run() {
+                Ok(r) => ok(json!({
+                    "run_id": r.run_id,
+                    "objects_written": r.objects_written,
+                    "bytes_written": r.bytes_written,
+                    "receipts_issued": r.receipts_issued,
+                })),
+                Err(e) => err(e),
+            },
+            AdminRequest::BackupVerify => match self.backup_verify() {
+                Ok((good, bad)) => ok(json!({ "verified": good, "failed": bad })),
+                Err(e) => err(e),
+            },
+            AdminRequest::BackupStatus => match self.backup_status() {
+                Ok(s) => ok(json!({
+                    "configured": s.configured,
+                    "endpoint": s.endpoint,
+                    "bucket": s.bucket,
+                    "qualified": s.qualified,
+                    "check_result": s.check_result,
+                    "key_id": s.key_id,
+                    "objects": s.objects,
+                    "verified": s.verified,
+                    "receipts": s.receipts,
+                })),
+                Err(e) => err(e),
             },
             AdminRequest::OfflinePeriod { class, days } => {
                 if let Some(d) = days
