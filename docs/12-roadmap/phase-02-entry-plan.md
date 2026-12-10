@@ -74,7 +74,7 @@ Decisions recorded (section 7). Increment 02.0 done. Increment 02.1 done, gate p
 | E3 | Increments in the order of section 3 |
 | E4 | The Reviewer connects a physical Android device over USB with USB debugging. Not connected on 2026-12-05; needed by 02.4 |
 | E5 | Spike both Linux isolation options in 02.0 and bring the measurements back before choosing. **Chosen 2026-12-07: B, Landlock plus seccomp** ([linux-isolation-spike.md](./linux-isolation-spike.md)) |
-| E6 | MinIO with object lock in Docker for tests; the real household target decided before 02.3 exits |
+| E6 | MinIO with object lock in Docker for tests; the real household target decided before 02.3 exits. **Changed 2026-12-10 (Q1 of 02.3)**: MinIO is archived and its image cannot be pulled; Versity Gateway, pinned by digest, replaces it ([phase-02-3-proposal.md](./phase-02-3-proposal.md) section 2) |
 | E7 | K1 in Phase 02 |
 | E8 | Each new dependency is proposed with alternatives when its increment starts; none is added without approval |
 | E9 | The agent opens PRs and merges after CI is green; gate decisions stay with the Reviewer |
