@@ -3,8 +3,8 @@
 | Field | Value |
 |---|---|
 | Title | K1, Interim_Backup and Protection_Receipt (Phase 02, increment 02.3) |
-| Status | Draft. Waiting for the 02.3 gate decision (section 11) |
-| Version | 0.1.0 |
+| Status | Approved. Gate 02.3 passed (Reviewer, 2026-12-10, section 12) |
+| Version | 0.2.0 |
 | Last updated | 2026-12-10 |
 | Linked requirements | [R26](../../.kiro/specs/personal-media-ecosystem/requirements.md) (26.9 to 26.12), [R27](../../.kiro/specs/personal-media-ecosystem/requirements.md) (27.3), [R19](../../.kiro/specs/personal-media-ecosystem/requirements.md) (19.6) |
 | Basis | [phase-02-3-proposal.md](./phase-02-3-proposal.md) (design K1-1 to PR-4, Reviewer decisions Q1 to Q7 of 2026-12-10); [key-management.md](../08-security/key-management.md) sections 4 to 8; [restore-and-protection-policy.md](../07-backup-recovery/restore-and-protection-policy.md) section 4; [ADR-026](../11-decisions/ADR-026.md); [ADR-012](../11-decisions/ADR-012.md) rule 5; [sync-v1.md](./sync-v1.md) |
@@ -128,7 +128,7 @@ As approved (Q5): `chacha20poly1305` 0.11.0, `hkdf` 0.13.0, `x25519-dalek` 3.0.0
 | KL-11 | The disclosure confirmation is recorded in the Device folder, not in the library audit log; the Hub audit records `backup.key-set` with the Device | Accepted for 02.3 |
 | KL-12 | Each run index holds the whole key store and export; its size grows with the library and is not measured. The "nothing changed" memory is per process, so the first run after a restart writes one index | 26.E measurements |
 | KL-13 | Only Versity Gateway was tested as a target | The household target (Q7) is tested with the same check before use |
-| KL-14 | The administration interface is Linux only, so `pme_hub backup` commands run on a Linux Hub; the library tests run on Windows and Linux. Android was not run (E4) | Phone available |
+| KL-14 | The administration interface is Linux only, so `pme_hub backup` commands run on a Linux Hub; the library tests run on Windows and Linux. On Android only `pme_keys` was run (7 tests pass on the phone, 2026-12-10); the app on Android is 02.4 | 02.4 |
 
 ## 10. ADR-012
 
@@ -141,3 +141,12 @@ ADR-012 is set `Accepted` (version 0.2.0) under decision G2 of 02.2: rule 5 now 
 3. The limitations KL-01 to KL-14 are accepted or turned into work.
 4. KL-06: keep the delete probe before every run, as IB-1 says, or run it at configuration and once a day (the cheap reads of versioning and lock configuration stay before every run)?
 5. Q7, the household's real backup target: which S3 store with Object Lock? If it is outside the home network, TLS to the target (KL-05) comes first.
+
+## 12. Reviewer decisions (2026-12-10)
+
+| # | Decision |
+|---|---|
+| G1 | Gate 02.3 passed: 02-A9, 02-A10, 02-A11 and 02-A12 accepted |
+| G2 | Limitations KL-01 to KL-14 accepted as stated |
+| G3 | KL-06: the delete probe stays before every run, as IB-1 says |
+| G4 | Q7 (the household target) is still open: the Reviewer asked for an explanation of S3 stores and TLS first |
