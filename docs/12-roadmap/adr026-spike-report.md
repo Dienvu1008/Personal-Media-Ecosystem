@@ -4,8 +4,8 @@
 |---|---|
 | Title | ADR-026 spike report: K-A RustCrypto, K-B libsodium, K-C aws-lc-rs |
 | Status | Approved. The Reviewer selected on 2026-12-08 (section 6) |
-| Version | 0.2.0 |
-| Last updated | 2026-12-08 |
+| Version | 0.3.0 |
+| Last updated | 2026-12-10 |
 | Linked requirements | [R15](../../.kiro/specs/personal-media-ecosystem/requirements.md) (15.9, 15.10), [R18](../../.kiro/specs/personal-media-ecosystem/requirements.md) (18.1, 18.4, 18.6), [R19](../../.kiro/specs/personal-media-ecosystem/requirements.md) (19.5) |
 | Basis | [phase-02-3-adr026-criteria.md](./phase-02-3-adr026-criteria.md) (weights, gates G-1 to G-4, candidates, plan S1 to S9; Reviewer decisions QK1 to QK8); [ADR-026](../11-decisions/ADR-026.md) sections 4 and B.2 to B.8; code and raw output in [`spikes/crypto`](../../spikes/crypto) (`results-windows.txt`, `results-linux.txt`) |
 
@@ -136,10 +136,10 @@ K-A leads under all three totals. K-B fails gate G-4 as things stand; scored any
 
 | Open item | When |
 |---|---|
-| Runs on Android: the spike tests and the Argon2id timing on the phone (QK6); Argon2id cost parameters wait for them | When the phone is connected (E4), before K1 sets parameters |
+| Runs on Android: the spike tests and the Argon2id timing on the phone (QK6); Argon2id cost parameters wait for them | **Done 2026-12-10**, section 7. The cost parameters are set with Vault |
 | iOS and macOS are not built or run | When those platforms are in scope |
 | An independent audit of `argon2`, `hkdf` and the dalek crates; the 2020 audit covers only the two AEAD crates (UC-801, UC-802) | ADR-026 Q7, before Phase 03 |
-| Constant-time behaviour on processors without constant-time multiplication (RS-809); the timing check ran on one desktop processor | Android run; a review of the target devices |
+| Constant-time behaviour on processors without constant-time multiplication (RS-809); the timing check ran on one desktop processor | Android run done (section 7, no leak seen on one phone); a review of the target devices remains |
 | Argon2id lanes: the spike built `argon2` without its parallel feature | K1 proposal |
 
 ## 5. Question for the Reviewer
@@ -155,3 +155,21 @@ K-A leads under all three totals. K-B fails gate G-4 as things stand; scored any
 |---|---|
 | QS1 | K-A (RustCrypto with the dalek crates) is selected for K1; aws-lc-rs stays the TLS provider; ADR-026 is `Accepted` |
 | QS2 | The chunked format is the Ecosystem's STREAM construction, not libsodium's secretstream |
+
+## 7. Android run (2026-12-10)
+
+Phone: Samsung SM-N975F (Galaxy Note10+), Exynos 9825, Android 12 (API 31), 11 GiB RAM, over wireless debugging. K-A and K-C were cross-compiled from Windows with NDK 28.2 (`--features rustcrypto,awslc`; K-B does not build for Android from Windows, section 2). Raw output: [`spikes/crypto/results-android.txt`](../../spikes/crypto/results-android.txt).
+
+| Step | K-A RustCrypto (selected) | K-C aws-lc-rs | Desktop K-A, for comparison |
+|---|---|---|---|
+| Spike tests (S1) | 3 of 3 pass | built with K-A in one binary | 3 of 3 |
+| Known-answer tests (S2) | all pass; Argon2id output equal to the desktop value | all pass except XChaCha20 (not offered) | all pass |
+| STREAM attacks (S3) | pass on AES-256-GCM, ChaCha20 and XChaCha20 | pass on AES-256-GCM and ChaCha20 | pass |
+| Argon2id 64 MiB, 3 passes | 268 ms (1 lane), 267 ms (4 lanes) | 269 ms, 266 ms | 85 ms |
+| Argon2id 256 MiB, 3 passes | 1,191 ms (1 lane), 1,163 ms (4 lanes) | 1,150 ms, 1,152 ms | 379 ms |
+| XChaCha20-Poly1305 seal, 1 GiB (the PMEOBJ1 cipher) | 280 MiB/s | not offered | 1,142 MiB/s |
+| AES-256-GCM / ChaCha20-Poly1305 seal | 536 / 279 MiB/s | 398 / 282 MiB/s | 1,875 / 1,164 MiB/s |
+| Ed25519 sign, verify; X25519 per second | 14,360, 8,720; 9,785 | 24,359, 9,298; 13,985 | 38,505, 30,381; 30,694 |
+| Timing check (S7), largest |t| | 1.09 | 1.61 | |
+
+The product's `pme_keys` tests (7) also pass on the phone. Reading: the phone is about 3 times slower than the desktop for Argon2id and about 4 times for XChaCha20. At 280 MiB/s, encrypting a 4 GiB video takes about 15 seconds of CPU time. Argon2id at 256 MiB and 3 passes takes about 1.2 s on this phone, inside the usual target of about 1 s for an unlock; the parameters are chosen when Vault is designed, from these numbers and an older phone if one is available. 4 lanes give no gain, as on the desktop (the parallel feature is off). The timing check saw no leak on this processor (all |t| below 4.5); it is one run on one phone, not a proof.

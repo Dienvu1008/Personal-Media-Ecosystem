@@ -1,0 +1,52 @@
+phone Samsung SM-N975F (Galaxy Note10+), Exynos 9825, Android 12 (API 31), run 2026-12-10 over wireless debugging; features rustcrypto,awslc (K-B does not build for Android from Windows)
+target android aarch64
+S2 | K-A RustCrypto | RFC 8439 ChaCha20-Poly1305 | pass
+S2 | K-A RustCrypto | GCM spec cases 13, 14 AES-256-GCM | pass
+S2 | K-A RustCrypto | RFC 5869 HKDF-SHA256 case 1 | pass
+S2 | K-A RustCrypto | RFC 8032 Ed25519 test 1 | pass
+S2 | K-A RustCrypto | RFC 7748 X25519 5.2 | pass
+S2 | K-A RustCrypto | RFC 9106 5.3 Argon2id | pass
+S2 | K-A RustCrypto | tag check AES-256-GCM | pass
+S2 | K-A RustCrypto | tag check ChaCha20-Poly1305 | pass
+S2 | K-A RustCrypto | tag check XChaCha20-Poly1305 | pass
+S2 | K-C aws-lc-rs | RFC 8439 ChaCha20-Poly1305 | pass
+S2 | K-C aws-lc-rs | GCM spec cases 13, 14 AES-256-GCM | pass
+S2 | K-C aws-lc-rs | RFC 5869 HKDF-SHA256 case 1 | pass
+S2 | K-C aws-lc-rs | RFC 8032 Ed25519 test 1 | pass
+S2 | K-C aws-lc-rs | RFC 7748 X25519 5.2 | pass
+S2 | K-C aws-lc-rs | RFC 9106 5.3 Argon2id | pass
+S2 | K-C aws-lc-rs | tag check AES-256-GCM | pass
+S2 | K-C aws-lc-rs | tag check ChaCha20-Poly1305 | pass
+S2 | K-C aws-lc-rs | tag check XChaCha20-Poly1305 | unsupported: no XChaCha20-Poly1305 in aws-lc-rs aead
+S2 | K-A RustCrypto | Argon2id 64 MiB, 3 passes, 1 lane | 94c86f541abdb3d9aabfea59aa03963549483e9c0b1a79336e76b54cee6c917e
+S2 | K-C aws-lc-rs | Argon2id 64 MiB, 3 passes, 1 lane | 94c86f541abdb3d9aabfea59aa03963549483e9c0b1a79336e76b54cee6c917e
+S3 | K-A RustCrypto | STREAM on AES-256-GCM | pass | truncation refused, removal refused, reordering refused, duplication refused, modification refused, other header refused
+S3 | K-A RustCrypto | STREAM on ChaCha20-Poly1305 | pass | truncation refused, removal refused, reordering refused, duplication refused, modification refused, other header refused
+S3 | K-A RustCrypto | STREAM on XChaCha20-Poly1305 | pass | truncation refused, removal refused, reordering refused, duplication refused, modification refused, other header refused
+S3 | K-C aws-lc-rs | STREAM on AES-256-GCM | pass | truncation refused, removal refused, reordering refused, duplication refused, modification refused, other header refused
+S3 | K-C aws-lc-rs | STREAM on ChaCha20-Poly1305 | pass | truncation refused, removal refused, reordering refused, duplication refused, modification refused, other header refused
+S3 | K-C aws-lc-rs | STREAM on XChaCha20-Poly1305 | Unsupported("no XChaCha20-Poly1305 in aws-lc-rs aead")
+S4 | K-A RustCrypto | Argon2id 64 MiB, 3 passes, 1 lane(s) | 268 ms
+S4 | K-A RustCrypto | Argon2id 64 MiB, 3 passes, 4 lane(s) | 267 ms
+S4 | K-A RustCrypto | Argon2id 256 MiB, 3 passes, 1 lane(s) | 1191 ms
+S4 | K-A RustCrypto | Argon2id 256 MiB, 3 passes, 4 lane(s) | 1163 ms
+S4 | K-C aws-lc-rs | Argon2id 64 MiB, 3 passes, 1 lane(s) | 269 ms
+S4 | K-C aws-lc-rs | Argon2id 64 MiB, 3 passes, 4 lane(s) | 266 ms
+S4 | K-C aws-lc-rs | Argon2id 256 MiB, 3 passes, 1 lane(s) | 1150 ms
+S4 | K-C aws-lc-rs | Argon2id 256 MiB, 3 passes, 4 lane(s) | 1152 ms
+S5 | K-A RustCrypto | AES-256-GCM seal 1 GiB | 536 MiB/s
+S5 | K-A RustCrypto | ChaCha20-Poly1305 seal 1 GiB | 279 MiB/s
+S5 | K-A RustCrypto | XChaCha20-Poly1305 seal 1 GiB | 280 MiB/s
+S5 | K-A RustCrypto | Ed25519 sign, verify; X25519 | 14360/s, 8720/s; 9785/s
+S5 | K-C aws-lc-rs | AES-256-GCM seal 1 GiB | 398 MiB/s
+S5 | K-C aws-lc-rs | ChaCha20-Poly1305 seal 1 GiB | 282 MiB/s
+S5 | K-C aws-lc-rs | XChaCha20-Poly1305 | unsupported
+S5 | K-C aws-lc-rs | Ed25519 sign, verify; X25519 | 24359/s, 9298/s; 13985/s
+S7 | K-A RustCrypto | ChaCha20-Poly1305 open with a wrong tag | |t| = 1.09 over 189999 samples
+S7 | K-A RustCrypto | AES-256-GCM open with a wrong tag | |t| = 0.96 over 189999 samples
+S7 | K-A RustCrypto | X25519 with a fixed or a random scalar | |t| = 0.39 over 47499 samples
+S7 | K-A RustCrypto | Ed25519 sign with a fixed or a random key | |t| = 0.18 over 47499 samples
+S7 | K-C aws-lc-rs | ChaCha20-Poly1305 open with a wrong tag | |t| = 1.61 over 189999 samples
+S7 | K-C aws-lc-rs | AES-256-GCM open with a wrong tag | |t| = 0.03 over 189999 samples
+S7 | K-C aws-lc-rs | X25519 with a fixed or a random scalar | |t| = 0.09 over 47499 samples
+S7 | K-C aws-lc-rs | Ed25519 sign with a fixed or a random key | |t| = 0.14 over 47500 samples
